@@ -26,6 +26,12 @@ Hands-on browser testing confirmed flowchart and sequence saves, block switching
 
 A packed installation outside the MacBook checkout passed an authenticated Codex CLI 0.172.0 run and 12 SDK checks covering saved bytes, receipt retries, stale rejection, loopback authentication, resource delivery, close and EOF cleanup. Those protocol checks preceded the final editor-only artifact; the final artifact passed local editor/viewer tests and doctor.
 
+### Lifecycle refactor
+
+The follow-up refactor replaces separate listener flags with explicit lifecycle states and makes concurrent identical writes share one pending result. It removes cached revision data and derives editor status from its save lifecycle. The public suite now has 41 passing tests, including shutdown during startup, listener retry and failed concurrent write retry cases. The local-view browser test also passes.
+
+The editor refactor at `d45141dd38754119e0d960931a2eae5a466809d7` passed all 4,897 application tests on Node 26.7.0. The required Node 26.13.0/npm 12.2.1 run passed 4,896 tests with one failure in an unchanged multiplayer test. Two focused reruns passed all 48 tests in the affected file and MCP session tests. Required-toolchain lint, types, production build and emitted-core checks passed.
+
 ### Remaining limits
 
 - Inline rendering inside Codex and other desktop clients remains unverified. Codex CLI tool execution and the browser fallback have separate evidence.

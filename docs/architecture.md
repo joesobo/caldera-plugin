@@ -17,6 +17,14 @@ This follows the [official MCP Apps quickstart](https://apps.extensions.modelcon
 
 The editor resource uses the MCP host bridge to save. Embedded clients need no HTTP listener. The optional local browser view adds a scoped loopback host in the same process; its bridge forwards only inspection and full-document commits for that view. Empty network CSP declarations and bundled assets keep normal editor operation local. The host and its model provider have their own data policies.
 
+## Lifecycle ownership
+
+The local viewer has one listener state: idle, starting, listening or closed. Concurrent opens share startup. Closing is permanent and shares one shutdown result; an open interrupted by shutdown cannot return a usable link. A failed startup returns to idle so a later request can retry.
+
+Document writes separate pending operations from retained receipts. Identical requests for a pending operation share its result. Reusing its ID with different input fails. Completed receipts remain bounded, and file-session revisions reject expired retries. A file revision is derived from its session, generation and content hash.
+
+The embedded editor owns its save lifecycle. Save progress and failures determine the displayed status. A save receipt advances the disk baseline while preserving newer local edits. An error during an active save remains visible after that save finishes and blocks further autosave until the user reloads.
+
 ## Scope
 
 Start with a directly launched stdio process and explicit file locks. A shared on-demand owner is a later step if multi-client ownership or measured resource costs justify it. There is no process per tool call, hidden browser renderer or login service. Each visible iframe still has its own UI memory.

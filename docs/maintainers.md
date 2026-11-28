@@ -17,7 +17,7 @@ Codex and Claude Code installation has been tested with isolated settings. Antig
 
 ## Official directory listings
 
-Users can install from this public repository before it appears in an official directory. No directory submissions have been sent.
+Users can install from this public repository before it appears in an official directory. The Antigravity partner intake was submitted on November 28, 2026 and is awaiting review. OpenAI, Claude, and Cursor submissions are not yet complete. Submission does not mean approval or a published listing.
 
 | Directory | Submission route |
 | --- | --- |

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "caldera",
+  "displayName": "Caldera",
+  "version": "0.1.0",
+  "description": "Write Mermaid diagrams and open independent snapshots in Caldera's visual editor.",
+  "author": { "name": "Joe Soboleski" },
+  "suggestedPrompts": ["Diagram this repository's architecture in Caldera."]
+}

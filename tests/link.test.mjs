@@ -4,11 +4,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 
 const helper = new URL("../skills/caldera/scripts/link.mjs", import.meta.url);
 const run = (input, args = []) =>
-  spawnSync(process.execPath, [helper.pathname, ...args], {
+  spawnSync(process.execPath, [fileURLToPath(helper), ...args], {
     input,
     encoding: "utf8",
   });

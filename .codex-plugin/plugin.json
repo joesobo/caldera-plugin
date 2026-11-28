@@ -1,15 +1,20 @@
 {
   "name": "caldera",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Create Mermaid diagrams with your agent and edit them visually in Caldera.",
   "skills": "./skills/",
   "interface": {
     "displayName": "Caldera",
-    "shortDescription": "Create diagrams and open them in a visual editor.",
+    "shortDescription": "Create and edit diagrams",
     "defaultPrompt": [
       "Use Caldera to diagram this project. Save the Mermaid file and give me an Open in Caldera link."
     ],
     "composerIcon": "./assets/caldera-mark.svg",
-    "logo": "./assets/caldera-icon.png"
+    "logo": "./assets/caldera-icon.png",
+    "websiteURL": "https://calderacanvas.com/",
+    "supportURL": "https://github.com/joesobo/caldera-plugin/issues",
+    "privacyPolicyURL": "https://calderacanvas.com/privacy/",
+    "termsOfServiceURL": "https://calderacanvas.com/terms/",
+    "category": "Productivity"
   }
 }

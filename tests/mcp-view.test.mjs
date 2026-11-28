@@ -288,3 +288,66 @@ test("listener errors allow retry and concurrent opens share one startup", async
   await views.close();
   await assert.rejects(fetch(links[0].url));
 });
+
+for (const route of ["bootstrap", "tool"]) {
+  for (const revocation of ["expiry", "invalidation"]) {
+    test(`${route} rejects ${revocation} while receiving its body`, {
+      timeout: 10000,
+    }, async (t) => {
+      const { views, snapshot, base, url, cookie } = await setup(t);
+      const link = await views.open(snapshot.documentId);
+      const payload = JSON.stringify(
+        route === "bootstrap"
+          ? { token: new URL(link.url).hash.slice(1) }
+          : {
+              name: "caldera_commit",
+              arguments: {
+                documentId: snapshot.documentId,
+                expectedRevision: snapshot.revision,
+                operationId: randomUUID(),
+                text: "flowchart LR\nA --> Late\n",
+              },
+            },
+      );
+      const entered = Promise.withResolvers();
+      const originalBody = views.body.bind(views);
+      t.mock.method(views, "body", (req) => {
+        entered.resolve();
+        return originalBody(req);
+      });
+      let req;
+      const response = new Promise((resolve, reject) => {
+        req = request(
+          new URL(route, base),
+          {
+            method: "POST",
+            headers: {
+              Origin: url.origin,
+              Cookie: cookie,
+              "Content-Type": "application/json",
+              "Content-Length": Buffer.byteLength(payload),
+            },
+          },
+          (res) => {
+            res.resume();
+            res.on("end", () => resolve(res));
+          },
+        );
+        req.on("error", reject);
+        req.write(payload.slice(0, 20));
+      });
+      t.after(() => req.destroy());
+      await entered.promise;
+      if (revocation === "expiry") {
+        t.mock.method(Date, "now", () => Date.parse(link.expiresAt) + 1);
+      } else {
+        views.invalidate(snapshot.documentId);
+      }
+      req.end(payload.slice(20));
+      const res = await response;
+      assert.equal(res.statusCode, 404);
+      assert.equal(res.headers["set-cookie"], undefined);
+      assert.equal(await readFile(snapshot.path, "utf8"), snapshot.text);
+    });
+  }
+}

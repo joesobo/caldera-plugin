@@ -32,6 +32,10 @@ The follow-up refactor replaces separate listener flags with explicit lifecycle 
 
 The editor refactor at `d45141dd38754119e0d960931a2eae5a466809d7` passed all 4,897 application tests on Node 26.7.0. The required Node 26.13.0/npm 12.2.1 run passed 4,896 tests with one failure in an unchanged multiplayer test. Two focused reruns passed all 48 tests in the affected file and MCP session tests. Required-toolchain lint, types, production build and emitted-core checks passed.
 
+### Follow-up review
+
+The review found that a partially received HTTP request could finish after its local view expired and still save a document. The viewer now rechecks expiry and invalidation after reading authentication and tool request bodies. Four regression cases verify rejection with unchanged disk contents. All 45 package tests, strict type checks, lint and the local-view browser test pass.
+
 ### Remaining limits
 
 - Inline rendering inside Codex and other desktop clients remains unverified. Codex CLI tool execution and the browser fallback have separate evidence.

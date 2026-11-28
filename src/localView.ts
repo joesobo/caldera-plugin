@@ -136,6 +136,9 @@ export class LocalViews {
     this.listener = { status: "closed", finished };
     return finished;
   }
+  private isActive(id: string, view: View) {
+    return this.views.get(id) === view && view.expires > Date.now();
+  }
   private async body(req: IncomingMessage): Promise<unknown> {
     if (!req.headers["content-type"]?.startsWith("application/json"))
       throw new Error("Expected JSON");
@@ -183,7 +186,7 @@ export class LocalViews {
       this.prune();
       const id = match?.[1];
       const view = id ? this.views.get(id) : undefined;
-      if (!match || !view) return reply(404, "View expired or closed");
+      if (!match || !id || !view) return reply(404, "View expired or closed");
       const route = match[2];
       if (req.method === "GET" && route === "")
         return reply(200, shell, "text/html; charset=utf-8");
@@ -197,6 +200,8 @@ export class LocalViews {
         return reply(403, "Origin required");
       if (req.method === "POST" && route === "bootstrap") {
         const payload = await this.body(req);
+        if (!this.isActive(id, view))
+          return reply(404, "View expired or closed");
         if (
           !view.bootstrap ||
           !payload ||
@@ -229,6 +234,8 @@ export class LocalViews {
         );
       if (req.method === "POST" && route === "tool") {
         const payload = await this.body(req);
+        if (!this.isActive(id, view))
+          return reply(404, "View expired or closed");
         if (
           !payload ||
           typeof payload !== "object" ||

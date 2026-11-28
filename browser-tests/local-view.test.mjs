@@ -50,12 +50,21 @@ test("live local browser renders, saves, refreshes agent edits, and stops on MCP
     .getByText("Draft", { exact: true });
   await draft.waitFor();
   await draft.dblclick();
-  await app.locator(":focus").fill("Browser saved");
+  await app.locator(":focus").press("ControlOrMeta+A");
+  await app.locator(":focus").pressSequentially("Browser saved", { delay: 30 });
   await app.locator(":focus").press("Enter");
   await app
     .getByRole("status")
     .filter({ hasText: /^Saved$/ })
     .waitFor();
+  await expect
+    .poll(() => readFile(opened.path, "utf8"))
+    .toContain("Browser saved");
+  await app.getByRole("button", { name: "Undo", exact: true }).first().click();
+  await expect
+    .poll(() => readFile(opened.path, "utf8"))
+    .toBe("flowchart LR\nA[Client] --> B[Draft]\n");
+  await app.getByRole("button", { name: "Redo", exact: true }).first().click();
   await expect
     .poll(() => readFile(opened.path, "utf8"))
     .toContain("Browser saved");

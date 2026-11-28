@@ -18,11 +18,13 @@ This round exercises agent-assisted diagram creation, visual editing, recovery a
 
 On the MacBook, the combined package passed strict server/browser type checks, lint, 37 unit/integration tests, the real stdio editor test and the local-view browser test. The latter also verifies downloaded document contents. These use the real bundled source engine and editor.
 
-The Mac mini tested the 0.2.0 baseline through a packed installation and authenticated Codex CLI. It reproduced repeated-open exhaustion and confirmed creation, editing, verification, seven diagram kinds, Markdown preservation, invalid-draft correction and conflict handling. The revised package still needs its final Mac mini pass.
+The Mac mini tested the 0.2.0 baseline through a packed installation and authenticated Codex CLI. It reproduced repeated-open exhaustion and confirmed creation, editing, verification, seven diagram kinds, Markdown preservation, invalid-draft correction and conflict handling. The Mac mini also passed the revised server checkpoint `0000ddd`: all 37 package tests, typecheck, lint, doctor, editor/viewer tests, a packed install with 100 reopens, 330 edits and 70 open/close cycles, and authenticated Codex create/edit/verify/view/close. No owned servers or locks remained. This remote run preceded the final canvas Undo artifact.
 
-Private editor checks passed lint, types, builds and focused browser/session tests. The full application run passed 4,893 tests with two initial failures; the affected files passed all nine tests on a bounded rerun. Application CI could not start because of account billing.
+The final private editor source `0292f02679830bef12df88db118a3b0e8801354f` passed lint, types, builds, all 4,895 application tests and focused browser/session tests. Application CI could not start because of account billing.
 
-Hands-on browser testing confirmed flowchart and sequence saves, block switching, conflict preservation and visible controls at a 390-pixel viewport. It found per-character canvas Undo, which is being repaired and will be retested before the final package checkpoint.
+Hands-on browser testing confirmed flowchart and sequence saves, block switching, conflict preservation and visible controls at a 390-pixel viewport. It found per-character canvas Undo. The fix passes existing canvas edit grouping to the MCP history owner. The final local-view regression types sequential characters, checks that one Undo restores the exact original file, then checks Redo and downloaded contents. Private browser tests also cover pauses between keystrokes, separate label edits and Escape cancellation.
+
+A packed installation outside the MacBook checkout passed an authenticated Codex CLI 0.172.0 run and 12 SDK checks covering saved bytes, receipt retries, stale rejection, loopback authentication, resource delivery, close and EOF cleanup. Those protocol checks preceded the final editor-only artifact; the final artifact passed local editor/viewer tests and doctor.
 
 ### Remaining limits
 

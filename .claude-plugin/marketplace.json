@@ -1,0 +1,13 @@
+{
+  "name": "caldera",
+  "owner": {
+    "name": "Joe Soboleski"
+  },
+  "plugins": [
+    {
+      "name": "caldera",
+      "source": "./"
+    }
+  ],
+  "description": "Caldera diagram authoring plugin for Claude Code."
+}

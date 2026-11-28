@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "caldera",
+  "version": "0.1.0",
+  "description": "Write Mermaid diagrams and open independent snapshots in Caldera's visual editor.",
+  "author": { "name": "Joe Soboleski" },
+  "homepage": "https://calderacanvas.com",
+  "license": "MIT",
+  "keywords": ["mermaid", "diagrams", "markdown"]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "caldera-agent-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Create Mermaid diagrams and open them in Caldera with compatible coding agents",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/joesobo/caldera-plugin.git"
+  }
+}

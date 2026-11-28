@@ -11,7 +11,8 @@ const FALLBACK =
 const HELP = `Usage: node link.mjs [--base https://calderacanvas.com/] [--compression auto|none] [FILE|-]
 Read UTF-8 Mermaid source from FILE or stdin. Print one independent snapshot URL.
 Markdown notes must be opened as files in Caldera to preserve their surrounding text.
-No uploads, browser launch, or source rewriting. Requires Node.js 22 or later.`;
+The helper requires Node.js 22 or later. It prints the link without uploading
+data, opening a browser or changing the source.`;
 
 function options(args) {
   let base = "https://calderacanvas.com/";

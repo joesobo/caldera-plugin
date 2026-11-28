@@ -1,5 +1,7 @@
 # Install Caldera in your agent
 
+> **Work in progress:** Anyone is welcome to use these plugins and the local MCP server. They are under active development and may have bugs or incomplete features. Updates may introduce breaking changes at any time, without notice or backward compatibility. Keep backups of your diagrams and review changes before updating.
+
 Choose your client below. You need that client installed and **Node.js 22 or later** in the environment where it runs commands. Check Node with `node --version` in a terminal.
 
 For the local file-backed MCP prototype, use the separate [local MCP setup](local-mcp.md). The instructions below install the snapshot skill; they do not register a local server or grant folder access.

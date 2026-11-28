@@ -10,6 +10,8 @@
   <a href="#install-the-snapshot-skill">Install</a> · <a href="#create-your-first-diagram">First diagram</a> · <a href="docs/clients.md">All clients</a> · <a href="https://calderacanvas.com">Open Caldera</a>
 </p>
 
+> **Work in progress:** Anyone is welcome to use these plugins and the local MCP server. They are under active development and may have bugs or incomplete features. Updates may introduce breaking changes at any time, without notice or backward compatibility. Keep backups of your diagrams and review changes before updating.
+
 Create Mermaid diagrams with your agent and edit them in Caldera. Keep diagrams as ordinary `.mmd` files or Mermaid blocks in Markdown.
 
 **Local MCP prototype:** agents can open and edit files through a local server. Compatible MCP Apps clients can display the bundled Caldera visual editor. Files stay on your machine; this mode needs no Caldera account or hosted tool endpoint. [Set up local MCP](docs/local-mcp.md).

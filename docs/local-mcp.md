@@ -1,5 +1,7 @@
 # Local MCP prototype
 
+> **Work in progress:** Anyone is welcome to use these plugins and the local MCP server. They are under active development and may have bugs or incomplete features. Updates may introduce breaking changes at any time, without notice or backward compatibility. Keep backups of your diagrams and review changes before updating.
+
 The local server opens Mermaid files and Markdown notes, applies guarded diagram changes, and serves the bundled Caldera visual editor to MCP Apps clients. The current prototype uses one stdio process per client connection. It starts through your client and exits when the connection closes. It has no hosted endpoint, login requirement or background browser.
 
 ## Install from this repository

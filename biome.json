@@ -7,7 +7,9 @@
       "package.json",
       "tsconfig.json",
       "biome.json",
-      "scripts/**"
+      "scripts/**",
+      "browser/**",
+      "browser-tests/**"
     ]
   },
   "formatter": {

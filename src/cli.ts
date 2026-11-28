@@ -86,23 +86,25 @@ async function main(args: string[]) {
   }
   const documents = await Documents.create(roots, loadCore);
   const server = createServer(documents);
-  let stopped = false;
-  const shutdown = async () => {
-    if (stopped) return;
-    stopped = true;
-    await documents.close();
+  let finish: (() => void) | undefined;
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const stop = () => {
+    finish?.();
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  server.server.onclose = stop;
+  try {
+    await server.connect(new StdioServerTransport());
+    await finished;
+  } finally {
+    process.removeListener("SIGINT", stop);
+    process.removeListener("SIGTERM", stop);
     await server.close();
-  };
-  process.once("SIGINT", () => {
-    void shutdown();
-  });
-  process.once("SIGTERM", () => {
-    void shutdown();
-  });
-  await server.connect(new StdioServerTransport());
-  server.server.onclose = () => {
-    void documents.close();
-  };
+    await documents.close();
+  }
 }
 main(process.argv.slice(2)).catch((error) => {
   console.error(error instanceof Error ? error.message : String(error));

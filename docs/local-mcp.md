@@ -2,7 +2,7 @@
 
 > **Work in progress:** Anyone is welcome to use these plugins and the local MCP server. They are under active development and may have bugs or incomplete features. Updates may introduce breaking changes at any time, without notice or backward compatibility. Keep backups of your diagrams and review changes before updating.
 
-The local server opens Mermaid files and Markdown notes, applies guarded diagram changes, and serves the bundled Caldera visual editor to MCP Apps clients. The current prototype uses one stdio process per client connection. It starts through your client and exits when the connection closes. It has no hosted endpoint, login requirement or background browser.
+The local server opens Mermaid files and Markdown notes, applies guarded diagram changes, and serves the bundled Caldera visual editor to MCP Apps clients. The current prototype uses one stdio process per client connection. It starts through your client and exits when the connection closes. It has no hosted endpoint, login requirement or background browser. `caldera_view` starts a loopback listener in that same process only when you request a live browser editor.
 
 ## Install from this repository
 
@@ -28,7 +28,7 @@ codex mcp add caldera -- node "$PWD/dist/cli.js" mcp --root "/absolute/path/to/y
 
 Use an absolute Node executable path if your desktop client's PATH cannot find Node. Start a new session in your project. Check `codex mcp list`, then ask:
 
-> Use the Caldera MCP tools to create architecture.mmd with a flowchart of this project. Inspect it, edit a label, and verify the saved file.
+> Use the Caldera MCP tools to create architecture.mmd with a flowchart of this project. Inspect it, edit a label, verify the saved file, and give me a live local editor link.
 
 Use a separate MCP name if you already have a server named `caldera`. To remove this registration, run `codex mcp remove caldera`; this does not delete your diagrams.
 
@@ -63,16 +63,30 @@ ChatGPT desktop local-plugin distribution requires approved partner access. Chat
 - `caldera_open`: open an absolute path under an allowed root. Set `createSource` to create a new file without replacing an existing one. Markdown `blockIndex` is zero-based.
 - `caldera_inspect`: read current source, diagram inspection and full-file revision.
 - `caldera_edit`: replace the selected Mermaid source using the inspected revision and a unique `operationId`. Surrounding Markdown stays intact.
-- `caldera_verify`: read the current disk content and verify a save receipt.
+- `caldera_verify`: read the current disk content and verify a recent save receipt.
+- `caldera_view`: get a live local editor link for an open document. It uses the same file and server, with no separate editor process.
+- `caldera_close`: close a document and release its lock. Any local view for that document stops working.
 - `caldera_commit`: save full-file edits from the embedded app. This is app-only metadata, with the same server authorization and revision checks.
 
 The visual editor saves changes through the local server and reports pending saves or errors. Agent source replacement requires valid supported diagram source. The app can retain incomplete source drafts. A file can be opened by only one Caldera server owner at a time. The file cap is 1,000,000 UTF-8 bytes; diagram operations also have Caldera's source limits.
 
 Use `node dist/cli.js --version` for the package version and `node dist/cli.js doctor --json` to check installed artifacts. `open`, `status`, and `stop` CLI subcommands are planned; this prototype does not implement them.
 
+## View and continue editing
+
+Ask your agent:
+
+> Open the diagram in the local Caldera editor. I want to adjust it visually, then continue with you.
+
+The agent calls `caldera_view` and returns a clickable link. Open it on the machine running the MCP server. Visual edits save to the same file. Ask the agent to inspect again after your edits; use **Refresh** in the editor after agent changes.
+
+Keep the client session open. The link expires when the document closes, the MCP connection ends, or eight hours pass. A one-shot `codex exec` session ends after its response, so use an interactive client for continued visual work. The link grants access to that document only; do not share it. Browser authentication is local and does not require a Caldera account.
+
+When you finish, ask the agent to close the document. Reopening the same file and block reuses its handle. Up to 64 documents can be open at once. Save receipts are retained within a bounded recent history; an expired receipt requires fresh inspection, not a blind retry.
+
 ## Conflicts and recovery
 
-Every write checks the full-file content hash. If another application changes the file, inspect the current source and apply a revised change. The server never silently forces a stale edit. Atomic file replacement prevents partial writes; unrelated programs can still race a save.
+Every write checks an opaque file-session revision and the current disk content. Revisions advance even when an edit returns to earlier text, so an old request cannot become valid again after Undo. If another application changes the file, inspect the current source and apply a revised change. The server never silently forces a stale edit. Atomic file replacement prevents partial writes; unrelated programs can still race a save.
 
 The server creates a sibling `.caldera-lock` file while it owns a document. Graceful shutdown removes its locks. A crash can leave a lock behind. Close the owning client and confirm its recorded process has exited before removing that specific lock. Do not remove a lock while another Caldera process is active on the file. Automatic stale-lock recovery and a shared multi-client owner are future work.
 
@@ -80,4 +94,4 @@ File roots are local to the machine running the server. A remote coding environm
 
 ## Current verification
 
-Implementation acceptance results and exact versions are recorded in [prototype verification](verification.md). Inline UI support is tracked separately from tool support. The snapshot skill remains usable when the client cannot display MCP Apps.
+Implementation acceptance results and exact versions are recorded in [extended testing](testing-rounds.md) and the [initial baseline](verification.md). Inline UI support is tracked separately from tool support. The snapshot skill remains usable when the client cannot display MCP Apps.

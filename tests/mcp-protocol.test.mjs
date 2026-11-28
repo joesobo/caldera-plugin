@@ -22,7 +22,7 @@ test("SDK client initializes stdio and sees app-only commit metadata", async (t)
   t.after(() => client.close());
   await client.connect(transport);
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 5);
+  assert.equal(tools.length, 7);
   assert.deepEqual(
     tools.find((tool) => tool.name === "caldera_commit")._meta.ui.visibility,
     ["app"],

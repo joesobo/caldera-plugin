@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { constants } from "node:fs";
 import * as fs from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -12,6 +13,7 @@ import {
 export const MAX_BYTES = 1_000_000;
 const MAX_DOCUMENTS = 64;
 const MAX_OPERATIONS = 256;
+const MAX_RECEIPT_BYTES = 8_000_000;
 export class DocumentError extends Error {
   constructor(
     public code: string,
@@ -60,7 +62,13 @@ type Handle = {
   format: Format;
   blockIndex: number;
 };
-type Operation = { payload: string; snapshot: Snapshot };
+type Operation = { payload: string; snapshot: Snapshot; bytes: number };
+type FileVersion = {
+  session: string;
+  generation: number;
+  hash: string;
+  revision: string;
+};
 export class Documents {
   private handles = new Map<string, Handle>();
   private pendingHandles = 0;
@@ -68,6 +76,8 @@ export class Documents {
   private locks = new Map<string, string>();
   private operations = new Map<string, Operation>();
   private operationPayloads = new Map<string, string>();
+  private receiptBytes = 0;
+  private versions = new Map<string, FileVersion>();
   private closing = false;
   private constructor(
     private roots: string[],
@@ -129,7 +139,7 @@ export class Documents {
   private async lock(target: string) {
     if (this.locks.has(target)) return;
     if (this.locks.size >= MAX_DOCUMENTS)
-      fail("HANDLE_LIMIT", "Restart the session to open more files");
+      fail("HANDLE_LIMIT", "Close a document before opening more files");
     const token = JSON.stringify({ pid: process.pid, token: randomUUID() });
     this.locks.set(target, token);
     try {
@@ -142,13 +152,72 @@ export class Documents {
       if (error instanceof Error && "code" in error && error.code === "EEXIST")
         fail(
           "LOCKED",
-          "Another owner or an unrecovered lock holds this file; close its owner and inspect the lock before manual recovery",
+          `File is locked at ${target}.caldera-lock. Close its owner. If its process exited, inspect the lock and verify the recorded process is gone before manually removing it. Locks are never recovered by age.`,
         );
       throw error;
     }
   }
+  private async unlock(target: string) {
+    const token = this.locks.get(target);
+    if (token === undefined) return;
+    try {
+      if ((await fs.readFile(`${target}.caldera-lock`, "utf8")) === token)
+        await fs.unlink(`${target}.caldera-lock`);
+    } catch (error) {
+      if (!missing(error)) throw error;
+    }
+    this.locks.delete(target);
+    this.versions.delete(target);
+  }
+  private async assertLock(target: string) {
+    if (
+      (await fs.readFile(`${target}.caldera-lock`, "utf8")) !==
+      this.locks.get(target)
+    )
+      fail(
+        "LOCK_LOST",
+        "File ownership changed; close and reopen the document",
+      );
+  }
+  // A file-session token prevents an expired retry from becoming valid again
+  // after a no-op save or after the file returns to earlier bytes (ABA).
+  private version(target: string, text: string, advance = false) {
+    const hash = revision(text);
+    let version = this.versions.get(target);
+    if (!version) {
+      version = { session: randomUUID(), generation: 0, hash, revision: "" };
+      this.versions.set(target, version);
+    } else if (advance || version.hash !== hash) {
+      version.generation++;
+      version.hash = hash;
+    }
+    version.revision = revision(
+      `${version.session}:${version.generation}:${hash}`,
+    );
+    return version.revision;
+  }
+  // Keep full snapshots only within the count and serialized string budgets.
+  // Older retries still carry a stale file-session revision and cannot replay.
+  private retain(id: string, payload: string, snapshot: Snapshot) {
+    const bytes =
+      (JSON.stringify(snapshot).length + payload.length + id.length) * 2;
+    this.operations.set(id, { payload, snapshot, bytes });
+    this.receiptBytes += bytes;
+    while (
+      this.operations.size > MAX_OPERATIONS ||
+      this.receiptBytes > MAX_RECEIPT_BYTES
+    ) {
+      const oldest = this.operations.entries().next().value;
+      if (!oldest) break;
+      this.operations.delete(oldest[0]);
+      this.receiptBytes -= oldest[1].bytes;
+    }
+  }
   private async read(target: string) {
-    const file = await fs.open(target, "r");
+    const file = await fs.open(
+      target,
+      constants.O_RDONLY | constants.O_NONBLOCK,
+    );
     try {
       const stat = await file.stat();
       if (!stat.isFile()) fail("INVALID_FILE", "Path must be a regular file");
@@ -202,7 +271,7 @@ export class Documents {
     return {
       ...handle,
       text,
-      revision: revision(text),
+      revision: this.version(handle.path, text),
       saveState: "saved",
       inspection,
       ...(receiptId ? { receiptId } : {}),
@@ -215,8 +284,17 @@ export class Documents {
   }) {
     const target = await this.resolve(input.path);
     return this.queue(target, async () => {
+      const existing = [...this.handles.values()].find(
+        (handle) =>
+          handle.path === target &&
+          handle.blockIndex === (input.blockIndex ?? 0),
+      );
+      if (existing) {
+        await this.assertLock(target);
+        return this.snapshot(existing, await this.read(target));
+      }
       if (this.handles.size + this.pendingHandles >= MAX_DOCUMENTS)
-        fail("HANDLE_LIMIT", "Restart the session to open more documents");
+        fail("HANDLE_LIMIT", "Close a document before opening more documents");
       this.pendingHandles++;
       try {
         const extension = path.extname(target).toLowerCase();
@@ -230,6 +308,7 @@ export class Documents {
                   "Use .mmd, .mermaid, .md or .markdown",
                 );
         await this.lock(target);
+        await this.assertLock(target);
         const handle: Handle = {
           documentId: randomUUID(),
           path: target,
@@ -249,6 +328,12 @@ export class Documents {
         }
         this.handles.set(handle.documentId, handle);
         return await this.snapshot(handle, text);
+      } catch (error) {
+        if (
+          ![...this.handles.values()].some((handle) => handle.path === target)
+        )
+          await this.unlock(target);
+        throw error;
       } finally {
         this.pendingHandles--;
       }
@@ -257,7 +342,9 @@ export class Documents {
   async inspect(documentId: string) {
     const handle = this.handle(documentId);
     return this.queue(handle.path, async () => {
+      this.handle(documentId);
       await this.resolve(handle.path);
+      await this.assertLock(handle.path);
       return this.snapshot(handle, await this.read(handle.path));
     });
   }
@@ -269,19 +356,22 @@ export class Documents {
     text?: string;
   }) {
     const handle = this.handle(input.documentId);
-    const payload = JSON.stringify({
-      documentId: input.documentId,
-      expectedRevision: input.expectedRevision,
-      source: input.source,
-      text: input.text,
-    });
+    const payload = revision(
+      JSON.stringify({
+        documentId: input.documentId,
+        expectedRevision: input.expectedRevision,
+        source: input.source,
+        text: input.text,
+      }),
+    );
     const reserved = this.operationPayloads.get(input.operationId);
     if (reserved !== undefined && reserved !== payload)
       fail("OPERATION_REUSED", "operationId was used with a different payload");
     if (reserved === undefined && this.operationPayloads.size >= MAX_OPERATIONS)
-      fail("OPERATION_LIMIT", "Restart the session before further writes");
+      fail("BUSY", "Too many pending saves; wait for them to finish");
     this.operationPayloads.set(input.operationId, payload);
-    return this.queue(handle.path, async () => {
+    const action = this.queue(handle.path, async () => {
+      this.handle(input.documentId);
       const existing = this.operations.get(input.operationId);
       if (existing) {
         if (existing.payload !== payload)
@@ -291,12 +381,15 @@ export class Documents {
           );
         return existing.snapshot;
       }
-      if (this.operations.size >= MAX_OPERATIONS)
-        fail("OPERATION_LIMIT", "Restart the session before further writes");
       await this.resolve(handle.path);
+      await this.assertLock(handle.path);
       const before = await this.read(handle.path);
-      if (revision(before) !== input.expectedRevision)
-        fail("STALE_REVISION", "File changed; inspect it before editing");
+      const beforeHash = revision(before);
+      if (this.version(handle.path, before) !== input.expectedRevision)
+        fail(
+          "STALE_REVISION",
+          "Revision is stale or its retry receipt expired; inspect the file before a new edit",
+        );
       const text =
         input.text ??
         replacementSchema.parse(
@@ -321,21 +414,54 @@ export class Documents {
         } finally {
           await file.close();
         }
-        if (
-          (await this.resolve(handle.path)) !== handle.path ||
-          revision(await this.read(handle.path)) !== input.expectedRevision
-        )
+        if ((await this.resolve(handle.path)) !== handle.path)
+          fail("STALE_REVISION", "File path changed during save");
+        const current = await this.read(handle.path);
+        this.version(handle.path, current);
+        if (revision(current) !== beforeHash)
           fail("STALE_REVISION", "File changed during save");
+        await this.assertLock(handle.path);
         await fs.rename(temporary, handle.path);
+        this.version(handle.path, text, true);
         const saved = await this.read(handle.path);
+        this.version(handle.path, saved);
         if (saved !== text)
           fail("SAVE_CONFLICT", "File changed after save; inspect it again");
         const snapshot = await this.snapshot(handle, saved, randomUUID());
-        this.operations.set(input.operationId, { payload, snapshot });
+        this.retain(input.operationId, payload, snapshot);
         return snapshot;
       } finally {
         await fs.rm(temporary, { force: true });
       }
+    });
+    try {
+      return await action;
+    } finally {
+      if (this.operationPayloads.get(input.operationId) === payload)
+        this.operationPayloads.delete(input.operationId);
+    }
+  }
+  async release(
+    documentId: string,
+  ): Promise<{ documentId: string; closed: true }> {
+    const handle = this.handle(documentId);
+    return this.queue(handle.path, async () => {
+      this.handle(documentId);
+      if (
+        ![...this.handles.values()].some(
+          (other) =>
+            other.path === handle.path && other.documentId !== documentId,
+        )
+      )
+        await this.unlock(handle.path);
+      this.handles.delete(documentId);
+      for (const [id, operation] of this.operations) {
+        if (operation.snapshot.documentId === documentId) {
+          this.operations.delete(id);
+          this.receiptBytes -= operation.bytes;
+        }
+      }
+      return { documentId, closed: true };
     });
   }
   async verify(documentId: string, receiptId?: string) {
@@ -349,7 +475,7 @@ export class Documents {
       if (!operation)
         return fail(
           "UNKNOWN_RECEIPT",
-          "Receipt does not belong to this document",
+          "Receipt expired or does not belong to this document; inspect the file before a new edit",
         );
       if (operation.snapshot.revision !== snapshot.revision)
         fail("STALE_RECEIPT", "File differs from the saved receipt");
@@ -360,12 +486,12 @@ export class Documents {
   async close() {
     this.closing = true;
     await Promise.allSettled([...this.queues.values()]);
-    for (const [target, token] of this.locks) {
-      try {
-        if ((await fs.readFile(`${target}.caldera-lock`, "utf8")) === token)
-          await fs.unlink(`${target}.caldera-lock`);
-      } catch {}
-    }
-    this.locks.clear();
+    await Promise.allSettled(
+      [...this.locks.keys()].map((target) => this.unlock(target)),
+    );
+    this.handles.clear();
+    this.operations.clear();
+    this.operationPayloads.clear();
+    this.receiptBytes = 0;
   }
 }

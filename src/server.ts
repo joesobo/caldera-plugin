@@ -7,38 +7,74 @@ import {
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { vendorUrl } from "./core.js";
+import type { Documents } from "./documents.js";
+import { LocalViews } from "./localView.js";
 import {
-  DocumentError,
-  type Documents,
-  MAX_BYTES,
-  type Snapshot,
-} from "./documents.js";
-export const VERSION = "0.2.0";
+  commitSchema,
+  documentIdSchema,
+  inspectSchema,
+  revisionSchema,
+  textSchema,
+  toolResult,
+} from "./toolProtocol.js";
+export const VERSION = "0.3.0";
 export const RESOURCE_URI = "ui://caldera/editor.html";
 export function createServer(documents: Documents) {
   const server = new McpServer({ name: "caldera", version: VERSION });
-  const id = z.string().min(1).max(256);
-  const text = z.string().max(MAX_BYTES);
-  const expectedRevision = z.string().regex(/^[a-f0-9]{64}$/);
-  const result = async (action: () => Promise<Snapshot>) => {
-    try {
-      const snapshot = await action();
-      return {
-        content: [{ type: "text" as const, text: JSON.stringify(snapshot) }],
-        structuredContent: snapshot,
-      };
-    } catch (error) {
-      const code =
-        error instanceof DocumentError ? error.code : "DOCUMENT_ERROR";
-      const message =
-        error instanceof Error ? error.message : "Document operation failed";
-      return {
-        isError: true,
-        content: [{ type: "text" as const, text: message }],
-        structuredContent: { code, message },
-      };
-    }
+  const views = new LocalViews(documents);
+  const originalClose = server.close.bind(server);
+  server.close = async () => {
+    await views.close();
+    await originalClose();
   };
+  const id = documentIdSchema;
+  const text = textSchema;
+  const expectedRevision = revisionSchema;
+  const result = toolResult;
+  server.registerTool(
+    "caldera_view",
+    {
+      description:
+        "Get a live local browser link for an open document. Open it on the MCP machine; it lasts only while this connection remains open (up to eight hours).",
+      inputSchema: inspectSchema,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (args) => {
+      const response = await result(() => views.open(args.documentId));
+      if ("url" in response.structuredContent) {
+        const view = response.structuredContent;
+        return {
+          ...response,
+          content: [
+            {
+              type: "text" as const,
+              text: `[Open live Caldera editor](${view.url})\n\n${view.message} Expires at ${view.expiresAt}.`,
+            },
+          ],
+        };
+      }
+      return response;
+    },
+  );
+  server.registerTool(
+    "caldera_close",
+    {
+      description:
+        "Close an open document, release its file lock and invalidate its local browser views.",
+      inputSchema: inspectSchema,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        openWorldHint: false,
+      },
+    },
+    (args) =>
+      result(async () => {
+        const closed = await documents.release(args.documentId);
+        views.invalidate(args.documentId);
+        return closed;
+      }),
+  );
   const meta = { ui: { resourceUri: RESOURCE_URI } };
   registerAppTool(
     server,
@@ -66,7 +102,7 @@ export function createServer(documents: Documents) {
     {
       description:
         "Read the current full file revision and selected diagram inspection.",
-      inputSchema: z.object({ documentId: id }),
+      inputSchema: inspectSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
       _meta: meta,
     },
@@ -112,12 +148,7 @@ export function createServer(documents: Documents) {
     {
       description:
         "Save complete file text from the editor, including invalid drafts, with a revision precondition.",
-      inputSchema: z.object({
-        documentId: id,
-        expectedRevision,
-        text,
-        operationId: id,
-      }),
+      inputSchema: commitSchema,
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,

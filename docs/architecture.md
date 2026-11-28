@@ -10,10 +10,12 @@ This follows the [official MCP Apps quickstart](https://apps.extensions.modelcon
 - `src/server.ts` declares MCP tools and the bundled UI resource.
 - `src/core.ts` loads and validates the generated Caldera source engine boundary.
 - `src/cli.ts` owns launch, diagnostics and connection shutdown.
+- `src/localView.ts` owns document-scoped local browser sessions; `browser/local-view.ts` hosts the standard Apps bridge.
+- `src/toolProtocol.ts` shares input validation and result handling between the MCP and local view boundaries.
 - `vendor/` contains versioned Caldera build outputs and notices. These are generated, not hand-edited.
 - `skills/caldera/` teaches agents to use connected tools and retains the independent snapshot helper.
 
-The editor resource uses the MCP host bridge to save. It does not fetch files from an HTTP endpoint. Empty network CSP declarations and bundled assets keep normal editor operation local. The host and its model provider have their own data policies.
+The editor resource uses the MCP host bridge to save. Embedded clients need no HTTP listener. The optional local browser view adds a scoped loopback host in the same process; its bridge forwards only inspection and full-document commits for that view. Empty network CSP declarations and bundled assets keep normal editor operation local. The host and its model provider have their own data policies.
 
 ## Scope
 

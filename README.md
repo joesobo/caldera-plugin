@@ -14,7 +14,7 @@
 
 Create Mermaid diagrams with your agent and edit them in Caldera. Keep diagrams as ordinary `.mmd` files or Mermaid blocks in Markdown.
 
-**Local MCP prototype:** agents can open and edit files through a local server. Compatible MCP Apps clients can display the bundled Caldera visual editor. Files stay on your machine; this mode needs no Caldera account or hosted tool endpoint. [Set up local MCP](docs/local-mcp.md).
+**Local MCP prototype:** agents can open and edit files through a local server. Compatible MCP Apps clients can display the bundled Caldera visual editor. In other local coding clients, ask for a live editor link with `caldera_view`. Files stay on your machine; this mode needs no Caldera account or hosted tool endpoint. [Set up local MCP](docs/local-mcp.md).
 
 The **snapshot skill** also remains available. It creates an Open in Caldera link to an independent diagram copy. Install it below. Both workflows require **Node.js 22 or later** where commands run.
 

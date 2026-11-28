@@ -11,12 +11,13 @@ npm run lint
 npm test
 npx playwright install chromium
 npm run test:editor
+npm run test:view
 node dist/cli.js doctor --json
 npm pack --dry-run
 claude plugin validate .
 ```
 
-Claude validation requires the Claude Code CLI. The package tests cover persistence, path restrictions, stale writes, receipts, protocol compatibility, process shutdown and snapshot links. Integration evidence is in [verification](verification.md). Test the packed install and each affected client when changing installation or protocol behavior.
+Claude validation requires the Claude Code CLI. The package tests cover persistence, path restrictions, stale writes, receipts, protocol compatibility, process shutdown and snapshot links. Current integration evidence is in [extended testing](testing-rounds.md); [verification](verification.md) records the initial baseline. Test the packed install and each affected client when changing installation or protocol behavior.
 
 ## Update the editor
 
@@ -31,6 +32,8 @@ Then, from this public repository:
 ```sh
 node scripts/import-editor.mjs /absolute/path/to/caldera/.caldera/mcp-app
 npm test
+npm run test:editor
+npm run test:view
 node dist/cli.js doctor --json
 ```
 

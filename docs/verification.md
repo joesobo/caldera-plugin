@@ -1,4 +1,6 @@
-# Prototype verification
+# Initial prototype verification (0.2.0)
+
+This is the historical 0.2.0 baseline. See [extended testing](testing-rounds.md) for 0.3.0 changes and current limits.
 
 Verified November 28, 2026 on macOS arm64. These results describe the local prototype, not directory approval or universal client support.
 

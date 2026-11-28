@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import * as fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { loadCore } from "../dist/core.js";
 import { Documents, MAX_BYTES } from "../dist/documents.js";
 
 // Explicit test adapter, not a production Mermaid parser.
@@ -209,7 +212,7 @@ test("failed exclusive create leaves an existing file intact", async (t) => {
   );
   assert.equal((await fs.stat(file)).isDirectory(), true);
 });
-test("no-op commits return a receipt with the same full-file hash", async (t) => {
+test("no-op commits advance the file-session revision and return a receipt", async (t) => {
   const { owner, file } = await setup(t);
   const opened = await owner.open({ path: file, createSource: "A" });
   const saved = await owner.write({
@@ -218,7 +221,7 @@ test("no-op commits return a receipt with the same full-file hash", async (t) =>
     operationId: "noop",
     text: "A",
   });
-  assert.equal(saved.revision, opened.revision);
+  assert.notEqual(saved.revision, opened.revision);
   assert.ok(saved.receiptId);
   await assert.rejects(
     owner.verify(opened.documentId, "unknown"),
@@ -327,4 +330,310 @@ test("concurrent opens keep document handles and locks bounded", async (t) => {
       .length,
     64,
   );
+});
+
+test("reopen reuses canonical Unicode paths and only the last block release unlocks", async (t) => {
+  const { owner, root } = await setup(t);
+  const file = path.join(root, "diagram 🐕.md");
+  const opened = await owner.open({
+    path: file,
+    createSource: "prose\r\n```mermaid\r\nA\r\n```\r\n",
+  });
+  const alias = path.join(root, "alias.md");
+  await fs.symlink(file, alias);
+  for (let i = 0; i < 80; i++) {
+    assert.equal(
+      (await owner.open({ path: i % 2 ? alias : file })).documentId,
+      opened.documentId,
+    );
+  }
+  const second = await owner.open({ path: alias, blockIndex: 1 });
+  assert.notEqual(second.documentId, opened.documentId);
+  assert.equal(second.revision, opened.revision);
+  assert.deepEqual(await owner.release(opened.documentId), {
+    documentId: opened.documentId,
+    closed: true,
+  });
+  const other = await Documents.create([root], async () => fixture);
+  t.after(() => other.close());
+  await assert.rejects(other.open({ path: file }), code("LOCKED"));
+  await owner.release(second.documentId);
+  const reopened = await other.open({ path: file });
+  assert.notEqual(reopened.revision, opened.revision);
+  await assert.rejects(
+    owner.inspect(second.documentId),
+    code("UNKNOWN_DOCUMENT"),
+  );
+});
+
+test("failed opens release locks and handle capacity immediately", async (t) => {
+  const { owner, root } = await setup(t);
+  for (let i = 0; i < 70; i++) {
+    const file = path.join(root, `missing-${i}.mmd`);
+    await assert.rejects(owner.open({ path: file }), code("ENOENT"));
+    await assert.rejects(fs.stat(`${file}.caldera-lock`), code("ENOENT"));
+  }
+  const file = path.join(root, "invalid.mmd");
+  await fs.writeFile(file, Buffer.from([255]));
+  await assert.rejects(owner.open({ path: file }));
+  await assert.rejects(fs.stat(`${file}.caldera-lock`), code("ENOENT"));
+  await fs.writeFile(file, "fixed");
+  assert.equal((await owner.open({ path: file })).text, "fixed");
+});
+
+test("320 no-op saves roll receipts without exhausting autosave or replaying an expired outcome", async (t) => {
+  const { owner, file } = await setup(t);
+  let snapshot = await owner.open({ path: file, createSource: "A" });
+  const firstInput = {
+    documentId: snapshot.documentId,
+    expectedRevision: snapshot.revision,
+    operationId: "first-noop",
+    text: "A",
+  };
+  const first = await owner.write(firstInput);
+  snapshot = first;
+  for (let i = 0; i < 320; i++) {
+    const previous = snapshot.revision;
+    snapshot = await owner.write({
+      documentId: snapshot.documentId,
+      expectedRevision: previous,
+      operationId: `noop-${i}`,
+      text: "A",
+    });
+    assert.notEqual(snapshot.revision, previous);
+    assert.match(snapshot.revision, /^[a-f0-9]{64}$/);
+  }
+  await assert.rejects(owner.write(firstInput), code("STALE_REVISION"));
+  await assert.rejects(
+    owner.verify(snapshot.documentId, first.receiptId),
+    code("UNKNOWN_RECEIPT"),
+  );
+  assert.equal(
+    (await owner.verify(snapshot.documentId, snapshot.receiptId)).revision,
+    snapshot.revision,
+  );
+  assert.equal(await fs.readFile(file, "utf8"), "A");
+});
+
+test("ABA writes and observed external ABA changes never restore old revisions", async (t) => {
+  const { owner, file } = await setup(t);
+  const opened = await owner.open({ path: file, createSource: "A" });
+  const otherBlock = await owner.open({ path: file, blockIndex: 1 });
+  const b = await owner.write({
+    documentId: opened.documentId,
+    expectedRevision: opened.revision,
+    operationId: "to-b",
+    text: "B",
+  });
+  const a = await owner.write({
+    documentId: otherBlock.documentId,
+    expectedRevision: b.revision,
+    operationId: "to-a",
+    text: "A",
+  });
+  assert.notEqual(a.revision, opened.revision);
+  assert.equal((await owner.inspect(opened.documentId)).revision, a.revision);
+  await assert.rejects(
+    owner.write({
+      documentId: opened.documentId,
+      expectedRevision: opened.revision,
+      operationId: "stale-a",
+      text: "C",
+    }),
+    code("STALE_REVISION"),
+  );
+  await fs.writeFile(file, "external");
+  const external = await owner.inspect(opened.documentId);
+  await fs.writeFile(file, "A");
+  const restored = await owner.inspect(opened.documentId);
+  assert.notEqual(restored.revision, a.revision);
+  assert.notEqual(restored.revision, external.revision);
+});
+
+test("receipt retention has a byte budget for large draft autosaves", async (t) => {
+  const { owner, file } = await setup(t);
+  let snapshot = await owner.open({ path: file, createSource: "A" });
+  const firstInput = {
+    documentId: snapshot.documentId,
+    expectedRevision: snapshot.revision,
+    operationId: "large-first",
+    text: "x".repeat(400_000),
+  };
+  const first = await owner.write(firstInput);
+  snapshot = first;
+  for (let i = 0; i < 12; i++) {
+    snapshot = await owner.write({
+      documentId: snapshot.documentId,
+      expectedRevision: snapshot.revision,
+      operationId: `large-${i}`,
+      text: `${i}${"x".repeat(400_000)}`,
+    });
+  }
+  await assert.rejects(
+    owner.verify(snapshot.documentId, first.receiptId),
+    code("UNKNOWN_RECEIPT"),
+  );
+  await assert.rejects(owner.write(firstInput), code("STALE_REVISION"));
+  assert.equal(
+    (await owner.verify(snapshot.documentId, snapshot.receiptId)).text,
+    snapshot.text,
+  );
+});
+
+test("release waits for pending saves and rejects later queued writes", async (t) => {
+  let finish;
+  let entered;
+  const started = new Promise((resolve) => {
+    entered = resolve;
+  });
+  const gate = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const { owner, file, root } = await setup(t, {
+    ...fixture,
+    async replaceDiagram(input) {
+      entered();
+      await gate;
+      return fixture.replaceDiagram(input);
+    },
+  });
+  const opened = await owner.open({ path: file, createSource: "A" });
+  const saving = owner.write({
+    documentId: opened.documentId,
+    expectedRevision: opened.revision,
+    operationId: "pending",
+    source: "B",
+  });
+  await started;
+  const releasing = owner.release(opened.documentId);
+  const late = assert.rejects(
+    owner.write({
+      documentId: opened.documentId,
+      expectedRevision: opened.revision,
+      operationId: "late",
+      text: "C",
+    }),
+    code("UNKNOWN_DOCUMENT"),
+  );
+  finish();
+  await saving;
+  await releasing;
+  await late;
+  const other = await Documents.create([root], async () => fixture);
+  t.after(() => other.close());
+  assert.equal((await other.open({ path: file })).text, "B");
+});
+
+test("abrupt owner exit leaves an actionable lock and never overwrites it", async (t) => {
+  const { owner, root, file } = await setup(t);
+  const moduleUrl = new URL("../dist/documents.js", import.meta.url).href;
+  const child = spawn(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `import { Documents } from ${JSON.stringify(moduleUrl)}; const owner = await Documents.create([process.argv[1]], async () => ({ inspectDocument: async () => { throw new Error('unused'); } })); await owner.open({path: process.argv[2], createSource: 'A'}); process.exit(0);`,
+      root,
+      file,
+    ],
+    { stdio: "pipe" },
+  );
+  const [status] = await once(child, "exit");
+  assert.equal(status, 0);
+  const lock = await fs.readFile(`${file}.caldera-lock`, "utf8");
+  await assert.rejects(
+    owner.open({ path: file }),
+    (error) =>
+      error.code === "LOCKED" && error.message.includes(`${file}.caldera-lock`),
+  );
+  await owner.close();
+  assert.equal(await fs.readFile(`${file}.caldera-lock`, "utf8"), lock);
+  assert.equal(JSON.parse(lock).pid, child.pid);
+});
+
+test("a changed ownership token prevents writes and is preserved on release", async (t) => {
+  const { owner, file } = await setup(t);
+  const opened = await owner.open({ path: file, createSource: "A" });
+  const foreign = JSON.stringify({ pid: process.pid, token: "another-owner" });
+  await fs.writeFile(`${file}.caldera-lock`, foreign);
+  await assert.rejects(
+    owner.write({
+      documentId: opened.documentId,
+      expectedRevision: opened.revision,
+      operationId: "lost-lock",
+      text: "B",
+    }),
+    code("LOCK_LOST"),
+  );
+  await owner.release(opened.documentId);
+  assert.equal(await fs.readFile(file, "utf8"), "A");
+  assert.equal(await fs.readFile(`${file}.caldera-lock`, "utf8"), foreign);
+});
+
+test("an external change observed by a failed save expires the previous revision", async (t) => {
+  let file;
+  const result = await setup(t, {
+    ...fixture,
+    async replaceDiagram() {
+      await fs.writeFile(file, "external");
+      return { text: "B" };
+    },
+  });
+  file = result.file;
+  const opened = await result.owner.open({ path: file, createSource: "A" });
+  await assert.rejects(
+    result.owner.write({
+      documentId: opened.documentId,
+      expectedRevision: opened.revision,
+      operationId: "observe-external",
+      source: "B",
+    }),
+    code("STALE_REVISION"),
+  );
+  await fs.writeFile(file, "A");
+  await assert.rejects(
+    result.owner.write({
+      documentId: opened.documentId,
+      expectedRevision: opened.revision,
+      operationId: "after-external-aba",
+      text: "C",
+    }),
+    code("STALE_REVISION"),
+  );
+  assert.equal(await fs.readFile(file, "utf8"), "A");
+});
+
+test("real core preserves Markdown through 310 edits with block switching and reopen", async (t) => {
+  const { owner, root } = await setup(t, await loadCore());
+  const file = path.join(root, "working notes 🐕.md");
+  const original =
+    "# Notes\r\nProse stays here.\r\n\r\n```mermaid\r\nflowchart LR\r\n A-->B\r\n```\r\nBetween blocks.\r\n```mermaid\r\nflowchart TD\r\n C-->D\r\n```\r\nTail.\r\n";
+  let opened = await owner.open({ path: file, createSource: original });
+  const first = opened;
+  const second = await owner.open({ path: file, blockIndex: 1 });
+  for (let i = 0; i < 310; i++) {
+    const handle = i % 2 ? second : first;
+    opened = await owner.write({
+      documentId: handle.documentId,
+      expectedRevision: opened.revision,
+      operationId: `real-${i}`,
+      source: `flowchart LR\n Node${i}-->Finish\n`,
+    });
+    if (i % 50 === 0)
+      assert.equal(
+        (await owner.open({ path: file, blockIndex: i % 2 })).documentId,
+        handle.documentId,
+      );
+  }
+  const saved = await fs.readFile(file, "utf8");
+  assert.ok(saved.startsWith("# Notes\r\nProse stays here.\r\n"));
+  assert.ok(saved.includes("Between blocks.\r\n"));
+  assert.ok(saved.endsWith("Tail.\r\n"));
+  assert.ok(saved.includes("Node308-->Finish"));
+  assert.ok(saved.includes("Node309-->Finish"));
+  await owner.release(first.documentId);
+  await owner.release(second.documentId);
+  const reopened = await owner.open({ path: file, blockIndex: 1 });
+  assert.equal(reopened.text, saved);
+  assert.notEqual(reopened.revision, opened.revision);
 });

@@ -1,0 +1,10 @@
+{
+  "name": "caldera",
+  "version": "0.1.0",
+  "description": "Write Mermaid diagrams and open independent snapshots in Caldera's visual editor.",
+  "author": { "name": "Joe Soboleski" },
+  "homepage": "https://calderacanvas.com",
+  "repository": "https://github.com/joesobo/caldera-plugin",
+  "license": "MIT",
+  "skills": "./skills/"
+}

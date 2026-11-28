@@ -1,0 +1,6 @@
+{
+  "name": "caldera",
+  "owner": { "name": "Joe Soboleski" },
+  "metadata": { "description": "Caldera diagram authoring and visual editor handoff." },
+  "plugins": [{ "name": "caldera", "source": "./" }]
+}

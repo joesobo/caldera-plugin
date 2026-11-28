@@ -541,10 +541,12 @@ test("abrupt owner exit leaves an actionable lock and never overwrites it", asyn
   const [status] = await once(child, "exit");
   assert.equal(status, 0);
   const lock = await fs.readFile(`${file}.caldera-lock`, "utf8");
+  const canonicalFile = await fs.realpath(file);
   await assert.rejects(
     owner.open({ path: file }),
     (error) =>
-      error.code === "LOCKED" && error.message.includes(`${file}.caldera-lock`),
+      error.code === "LOCKED" &&
+      error.message.includes(`${canonicalFile}.caldera-lock`),
   );
   await owner.close();
   assert.equal(await fs.readFile(`${file}.caldera-lock`, "utf8"), lock);

@@ -1,59 +1,134 @@
-# Client installation
+# Install Caldera in your agent
 
-All clients use the same `skills/caldera` directory and need Node.js 22 or later to run its helper. Installation and discovery vary by client. Codex and Claude Code installation was checked in isolated settings; the other routes below are based on official documentation and have not been runtime-tested here. Documentation checked November 28, 2026.
+Choose your client below. You need that client installed and **Node.js 22 or later** in the environment where it runs commands. Check Node with `node --version` in a terminal.
+
+All installation methods use the same Caldera skill. Codex and Claude Code installation has been tested. The other methods follow official client documentation and still need testing in those clients.
+
+## Codex
+
+Run in your terminal:
+
+```sh
+codex plugin marketplace add joesobo/caldera-plugin
+codex plugin add caldera@caldera
+```
+
+Start a new Codex session in your project and send:
+
+> Use $caldera to create a flowchart of this project's main components. Save it as architecture.mmd and give me an Open in Caldera link.
+
+Run `codex plugin list` in your terminal to check that `caldera@caldera` is installed and enabled. See the [Codex plugin documentation](https://developers.openai.com/plugins/build/plugins) for client configuration.
+
+## Claude Code
+
+Run in your terminal:
+
+```sh
+claude plugin marketplace add joesobo/caldera-plugin
+claude plugin install caldera@caldera
+```
+
+Start a new Claude Code session in your project and enter:
+
+```text
+/caldera:caldera Create a flowchart of this project's main components. Save it as architecture.mmd and give me an Open in Caldera link.
+```
+
+Run `claude plugin list` in your terminal to check that `caldera@caldera` is enabled. See [Claude Code plugins](https://code.claude.com/docs/en/plugins/overview) for installation settings.
 
 ## Antigravity
 
-Antigravity supports GitHub plugin installation:
+If you use the Antigravity CLI, run in your terminal:
 
 ```sh
 agy plugin install https://github.com/joesobo/caldera-plugin
 ```
 
-This repository supplies `.antigravity-plugin/plugin.json` for Antigravity and shares the root `skills/` directory. Restart the client or reload skills, then invoke `/caldera` or ask the agent to use Caldera. [Plugin documentation](https://antigravity.google/docs/plugins/) · [Plugin authoring](https://antigravity.google/docs/build-plugins/)
+Start a new session and ask the agent to use Caldera. This repository includes an Antigravity manifest. For an installation through skill files, follow [manual installation](#manual-installation) with `.agents/skills` as your project's skills folder.
 
-For manual installation in Antigravity App, CLI, or IDE, copy `skills/caldera` to `<your-project>/.agents/skills/caldera`. For all local workspaces, copy it to `~/.gemini/config/skills/caldera`. Copy the entire folder, including its script. [Skill locations](https://antigravity.google/docs/skills)
+Official docs: [plugins](https://antigravity.google/docs/plugins/) · [skill locations](https://antigravity.google/docs/skills).
 
 ## Cursor
 
-In **Customize**, choose **From GitHub Repository** and enter `https://github.com/joesobo/caldera-plugin`. The repository includes `.cursor-plugin/marketplace.json` and a Cursor manifest. Install Caldera from the imported marketplace. Team marketplace imports depend on your plan and administrator permissions. [Plugins](https://cursor.com/docs/plugins) · [Manifest reference](https://prod.cursor.com/docs/reference/plugins)
+1. Open **Customize** in Cursor.
+2. Choose **From GitHub Repository** and enter `https://github.com/joesobo/caldera-plugin`.
+3. Install **Caldera** from the imported marketplace.
+4. Start a new agent session and ask it to use Caldera.
 
-For manual local skill installation, copy `skills/caldera` to `<your-project>/.cursor/skills/caldera` or `~/.cursor/skills/caldera`. Restart Cursor and find `caldera` in the slash menu. A local user skill needs Cursor's separate sync setting to reach Cloud Agents. [Skills](https://cursor.com/docs/skills)
+GitHub marketplace import can depend on your plan and administrator permissions. If it is unavailable, follow [manual installation](#manual-installation) with `.cursor/skills` as your project's skills folder. Personal local skills require Cursor's separate sync setting to reach Cloud Agents.
+
+Official docs: [plugins](https://cursor.com/docs/plugins) · [skills](https://cursor.com/docs/skills).
 
 ## Gemini CLI
 
-Install the skill from the public repository:
+Run in your terminal:
 
 ```sh
 gemini skills install https://github.com/joesobo/caldera-plugin
 ```
 
-Review the installation prompt, then run `/skills reload` in an existing session. For a manual project installation, copy `skills/caldera` to `<your-project>/.gemini/skills/caldera`, including `scripts/`. [Managing skills](https://geminicli.com/docs/cli/using-agent-skills/)
+Review the installation prompt. Start a new session, or enter `/skills reload` in your current Gemini session, then ask it to use Caldera. You can also follow [manual installation](#manual-installation) with `.gemini/skills` as your project's skills folder.
+
+Official docs: [managing skills](https://geminicli.com/docs/cli/using-agent-skills/).
 
 ## GitHub Copilot and VS Code
 
-Copy the complete `skills/caldera` folder to `<your-project>/.github/skills/caldera`. For a personal Copilot skill, use `~/.copilot/skills/caldera`. Start an agent session and ask it to use Caldera. The agent must be able to run Node.js in its execution environment. [VS Code skill locations](https://code.visualstudio.com/docs/agent-customization/agent-skills)
+Follow [manual installation](#manual-installation) with `.github/skills` as your project's skills folder. Open the project in VS Code, start a Copilot agent session, and ask it to use Caldera. The agent needs permission to run the local helper.
 
-## Manual copy example
+For a personal Copilot skill available across local projects, copy the complete skill to `~/.copilot/skills/caldera` instead.
 
-After cloning this repository, run this example from its root. Replace `/absolute/path/to/your-project` with your project and use the client-specific skills parent from above. Check for an existing Caldera skill before copying, so you can preserve or update it intentionally.
+Official docs: [VS Code agent skills](https://code.visualstudio.com/docs/agent-customization/agent-skills).
+
+## Manual installation
+
+This method copies the Caldera skill into a project. It needs Git and Node.js. Copy the **entire** `skills/caldera` folder so the link helper is included.
+
+First, clone this repository somewhere outside your project:
 
 ```sh
-mkdir -p /absolute/path/to/your-project/.agents/skills
-cp -R skills/caldera /absolute/path/to/your-project/.agents/skills/caldera
+git clone https://github.com/joesobo/caldera-plugin.git
+cd caldera-plugin
 ```
 
-Manual copies do not update automatically. To update, pull this repository and replace the installed skill after checking for your own changes.
+Choose the skills folder for your client:
 
-## Official directory listings
-
-GitHub installation and manual skill installation work independently of official directory approval. This repository has not been submitted to these directories.
-
-| Directory | Submission route |
+| Client | Folder inside your project |
 | --- | --- |
-| ChatGPT and Codex | One shared OpenAI listing. Upload a plugin ZIP through the [OpenAI submission flow](https://developers.openai.com/plugins/deploy/submission); publishing requires a verified developer identity. |
-| Claude | The [Claude developer portal](https://claude.ai/directory/manage) handles directory submissions. Anthropic's `claude-plugins-official` marketplace has a separate partner process. See [publishing guidance](https://code.claude.com/docs/en/plugins/publish). |
-| Cursor | Submit the public repository at [Cursor Marketplace publishing](https://cursor.com/marketplace/publish) after local checks. |
-| Antigravity | Follow the partner intake linked from [Antigravity's publishing guidance](https://antigravity.google/docs/build-plugins/#publish-to-the-antigravity-marketplace). The listing needs additional presentation assets and review. |
+| Antigravity | `.agents/skills` |
+| Cursor | `.cursor/skills` |
+| Gemini CLI | `.gemini/skills` |
+| GitHub Copilot / VS Code | `.github/skills` |
 
-A directory listing can improve discovery after the package is tested. This skill uses a local script and browser link, so directory reviewers must assess the client surfaces that can execute it. No hosted MCP endpoint is needed for this release.
+If a `caldera` folder already exists there, check your changes before replacing it. Use one of the following examples from the cloned repository's root. Replace the project path and skills folder with your own values.
+
+### macOS or Linux
+
+This example installs for Antigravity:
+
+```sh
+project_dir="/absolute/path/to/your-project"
+mkdir -p "$project_dir/.agents/skills"
+cp -R skills/caldera "$project_dir/.agents/skills/caldera"
+```
+
+### Windows PowerShell
+
+This example installs for Copilot:
+
+```powershell
+$projectDir = "C:\path\to\your-project"
+New-Item -ItemType Directory -Force "$projectDir\.github\skills"
+Copy-Item -Recurse "skills\caldera" "$projectDir\.github\skills\caldera"
+```
+
+Start a new agent session in that project and ask it to use Caldera. Manual copies do not update automatically. To update, pull this repository and replace the installed folder after checking for your own changes. To remove a manual installation, delete only the installed `caldera` skill folder.
+
+## Check the result
+
+Ask your agent:
+
+> Use Caldera to create a flowchart showing a user signing in. Save it as sign-in.mmd and give me an Open in Caldera link.
+
+You should receive a Mermaid file and an editor link. Open the link to edit an independent copy. To continue with those edits in your agent, save or download the edited source from Caldera and give the file to the agent.
+
+If the agent cannot find the skill, start a new session and check the installed folder contains both `SKILL.md` and `scripts/link.mjs`. If a command fails, include its error text and your client name in a [GitHub issue](https://github.com/joesobo/caldera-plugin/issues).

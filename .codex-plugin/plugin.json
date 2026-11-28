@@ -1,6 +1,15 @@
 {
   "name": "caldera",
-  "version": "0.1.0",
-  "description": "Write Mermaid diagrams and open independent snapshots in Caldera's visual editor.",
-  "skills": "./skills/"
+  "version": "0.1.1",
+  "description": "Create Mermaid diagrams with your agent and edit them visually in Caldera.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Caldera",
+    "shortDescription": "Create diagrams and open them in a visual editor.",
+    "defaultPrompt": [
+      "Use Caldera to diagram this project. Save the Mermaid file and give me an Open in Caldera link."
+    ],
+    "composerIcon": "./assets/caldera-mark.svg",
+    "logo": "./assets/caldera-icon.png"
+  }
 }

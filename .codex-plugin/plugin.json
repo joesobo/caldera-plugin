@@ -9,7 +9,7 @@
     "defaultPrompt": [
       "Use Caldera to diagram this project. Save the Mermaid file and give me an Open in Caldera link."
     ],
-    "composerIcon": "./assets/caldera-icon.png",
+    "composerIcon": "./assets/caldera-mark.svg",
     "logo": "./assets/caldera-icon.png"
   }
 }

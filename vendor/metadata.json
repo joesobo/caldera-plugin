@@ -1,0 +1,20 @@
+{
+  "protocolVersion": 1,
+  "sourceCommit": "7d8d89139b203b57d3104dd54e95363918f6594e",
+  "sourceDirty": false,
+  "extApps": "2.0.4",
+  "sdk": "2.4.0",
+  "coreRuntime": "Node >=22 with Web Crypto",
+  "artifacts": [
+    {
+      "name": "mcp-app.html",
+      "bytes": 4669684,
+      "sha256": "e7097b1844d27cca4ddb1d8ff557d9931688384258a706bb09feac1309ccbbab"
+    },
+    {
+      "name": "core.mjs",
+      "bytes": 2029270,
+      "sha256": "c5e329bfb5891f5352b6ebf68f66152dc6291e448d3cc72ac97869c9e9905fe4"
+    }
+  ]
+}

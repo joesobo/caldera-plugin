@@ -1,19 +1,46 @@
 # Maintainer guide
 
-This repository distributes one Caldera skill and a local link helper. Client manifests point to the shared `skills/caldera` directory.
+This repository distributes the local MCP package, compiled Caldera editor artifacts, and a shared snapshot skill. Client manifests point to `skills/caldera`; explicit MCP configuration grants access to selected folders.
 
 ## Check a change
 
-From the repository root:
-
 ```sh
+npm ci
+npm run typecheck
+npm run lint
 npm test
+npx playwright install chromium
+npm run test:editor
+node dist/cli.js doctor --json
+npm pack --dry-run
 claude plugin validate .
 ```
 
-The test suite covers source preservation, deterministic compression, and meaningful input failures. Claude validation requires the Claude Code CLI. Recheck installation in each affected client when changing a manifest or installation guide.
+Claude validation requires the Claude Code CLI. The package tests cover persistence, path restrictions, stale writes, receipts, protocol compatibility, process shutdown and snapshot links. Integration evidence is in [verification](verification.md). Test the packed install and each affected client when changing installation or protocol behavior.
 
-Codex and Claude Code installation has been tested with isolated settings. Antigravity, Cursor, Gemini CLI, and Copilot instructions have been checked against their official documentation, but need runtime verification. Keep that distinction visible until those checks are complete.
+## Update the editor
+
+Build from a clean, committed Caldera application checkout:
+
+```sh
+npm run build:mcp
+```
+
+Then, from this public repository:
+
+```sh
+node scripts/import-editor.mjs /absolute/path/to/caldera/.caldera/mcp-app
+npm test
+node dist/cli.js doctor --json
+```
+
+The import verifies hashes and refuses a dirty source build. It copies the editor, source engine and notices together. Review `vendor/metadata.json` and the package file list. Do not hand-edit generated assets or publish source maps, credentials, personal diagrams or private build caches. Re-run embedded editor acceptance after importing.
+
+## Version and release
+
+Keep package and client manifest versions aligned. Commit the lockfile and compiled vendor assets. Build before packing; the tarball contains `dist/` and vendor assets without needing the private source checkout. The current installation is a repository clone plus npm setup. Do not tell users an npm registry name is available before publishing and verifying it.
+
+Use the host or package manager's update mechanism. Existing sessions keep their loaded version until restarted. Do not replace a dirty editor mid-session. Keep the previous package available for rollback. The [architecture note](architecture.md) describes component ownership and deferred shared-service work.
 
 ## Official directory listings
 
@@ -26,4 +53,4 @@ Users can install from this public repository before it appears in an official d
 | Cursor | Submit the public repository at [Cursor Marketplace publishing](https://cursor.com/marketplace/publish). |
 | Antigravity | Follow the intake linked from [Antigravity publishing guidance](https://antigravity.google/docs/build-plugins/#publish-to-the-antigravity-marketplace). |
 
-The plugin runs a local script, so a listing must accurately identify the client surfaces that can execute it. This release needs no hosted MCP endpoint. OpenAI currently does not support adding an MCP server to an existing skills-only listing; check its current submission requirements before expanding that integration.
+The snapshot skill and optional local MCP server run locally, so a listing must accurately identify the client surfaces and installation path. This release needs no hosted MCP endpoint. OpenAI currently does not support adding an MCP server to an existing skills-only listing; check its current submission requirements before expanding that integration.

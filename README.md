@@ -7,14 +7,16 @@
 <p align="center">Create diagrams with your coding agent and edit them visually in Caldera.</p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="#create-your-first-diagram">First diagram</a> · <a href="docs/clients.md">All clients</a> · <a href="https://calderacanvas.com">Open Caldera</a>
+  <a href="#install-the-snapshot-skill">Install</a> · <a href="#create-your-first-diagram">First diagram</a> · <a href="docs/clients.md">All clients</a> · <a href="https://calderacanvas.com">Open Caldera</a>
 </p>
 
-Ask your agent for a flowchart, a sequence diagram, or a map of your codebase. It saves a Mermaid file and gives you a link to open the diagram in [Caldera's visual editor](https://calderacanvas.com). Mermaid stores diagrams as text, so you can keep the source with your project.
+Create Mermaid diagrams with your agent and edit them in Caldera. Keep diagrams as ordinary `.mmd` files or Mermaid blocks in Markdown.
 
-You need **Node.js 22 or later** where your agent runs commands. [Download Node.js](https://nodejs.org/en/download) if needed, then check `node --version` in your terminal. Caldera requires no account for this workflow, and the plugin needs no API key, npm dependencies, or MCP server.
+**Local MCP prototype:** agents can open and edit files through a local server. Compatible MCP Apps clients can display the bundled Caldera visual editor. Files stay on your machine; this mode needs no Caldera account or hosted tool endpoint. [Set up local MCP](docs/local-mcp.md).
 
-## Install
+The **snapshot skill** also remains available. It creates an Open in Caldera link to an independent diagram copy. Install it below. Both workflows require **Node.js 22 or later** where commands run.
+
+## Install the snapshot skill
 
 Run the commands for your client in a terminal. If a command is unavailable, install or update that client's CLI first.
 
@@ -76,6 +78,6 @@ The link helper runs locally. Diagram source is stored in the link's URL fragmen
 
 ## Development
 
-Run `npm test` to check source preservation, compression, and input errors. Run `claude plugin validate .` if the Claude CLI is installed. Plugin users do not need to run these commands.
+Run `npm ci`, then `npm run typecheck`, `npm run lint`, and `npm test`. The suite covers guarded file writes, protocol lifecycle, and snapshot links. The [maintainer guide](docs/maintainers.md) explains the editor artifacts and release checks.
 
 [Helper reference](docs/helper.md) · [Maintainer guide](docs/maintainers.md) · [MIT license](LICENSE)

@@ -6,6 +6,10 @@ description: Create or edit Mermaid diagram files and Markdown notes with Mermai
 
 Write ordinary Mermaid in `.mmd` files, or fenced Mermaid inside the user's Markdown note. Preserve existing prose and unrelated diagrams. Caldera uses Mermaid as the saved document; do not invent a Caldera JSON format.
 
+If Caldera MCP tools are connected, prefer them for local file editing. Call `caldera_open` with an explicit file path and Markdown `blockIndex` when needed. Inspect the returned source and revision. Call `caldera_edit` with the document ID, exact expected revision, replacement Mermaid source and a unique operation ID. Verify its receipt with `caldera_verify`. Reuse an operation ID only for an identical retry. On a conflict, inspect again and reconsider the change; do not force an overwrite. Tool results distinguish saved files from errors. The local editor appears only in clients that support MCP Apps; do not claim an inline canvas based only on successful tool calls.
+
+Use the snapshot workflow below when MCP tools are unavailable or the user asks for a shareable independent copy. Do not install or start another server for each diagram. The local MCP setup is documented in the repository's `docs/local-mcp.md`.
+
 For a raw Mermaid file, create an editable snapshot link with the packaged helper:
 
 ```sh
@@ -20,4 +24,4 @@ For Markdown notes, give the user the intact `.md` file and [Caldera](https://ca
 
 If the helper reports a size limit, keep the file and use the same **Open** workflow. Do not shorten or rewrite a diagram solely to fit a URL. Files still have Caldera's own size and supported-syntax limits. Never present a local filesystem path as a remotely accessible browser URL.
 
-This plugin supplies source authoring and snapshot handoff. It has no live-tab connection, MCP service, account access, or automatic file synchronization. Use an existing live-canvas integration when the user explicitly requests edits to an already open Caldera document.
+The snapshot helper has no live-tab connection or automatic file synchronization. The separately configured local MCP prototype writes authorized local files and supplies an embedded editor resource. It does not attach to existing hosted Caldera tabs or accounts. Use an existing live-canvas integration when the user explicitly targets an already open Caldera document.

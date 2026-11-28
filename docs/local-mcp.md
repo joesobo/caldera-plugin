@@ -1,0 +1,81 @@
+# Local MCP prototype
+
+The local server opens Mermaid files and Markdown notes, applies guarded diagram changes, and serves the bundled Caldera visual editor to MCP Apps clients. The current prototype uses one stdio process per client connection. It starts through your client and exits when the connection closes. It has no hosted endpoint, login requirement or background browser.
+
+## Install from this repository
+
+Install Node.js 22 or later and Git, then run:
+
+```sh
+git clone https://github.com/joesobo/caldera-plugin.git
+cd caldera-plugin
+npm ci
+npm run build
+node dist/cli.js doctor --json
+```
+
+Doctor should report `"ok":true`. The repository includes compiled editor artifacts, so you do not need access to Caldera's application source or its development toolchain. Normal operation works offline after installation. Model-visible tool data can still be sent to your AI provider.
+
+### Codex
+
+From the cloned plugin directory, register a folder you want Caldera to access:
+
+```sh
+codex mcp add caldera -- node "$PWD/dist/cli.js" mcp --root "/absolute/path/to/your-project"
+```
+
+Use an absolute Node executable path if your desktop client's PATH cannot find Node. Start a new session in your project. Check `codex mcp list`, then ask:
+
+> Use the Caldera MCP tools to create architecture.mmd with a flowchart of this project. Inspect it, edit a label, and verify the saved file.
+
+Use a separate MCP name if you already have a server named `caldera`. To remove this registration, run `codex mcp remove caldera`; this does not delete your diagrams.
+
+### Claude Code
+
+```sh
+claude mcp add --transport stdio caldera -- node "/absolute/path/to/caldera-plugin/dist/cli.js" mcp --root "/absolute/path/to/your-project"
+```
+
+### Desktop Apps clients
+
+Use your client's local MCP configuration with this server entry. The surrounding JSON key differs between clients:
+
+```json
+{
+  "command": "/absolute/path/to/node",
+  "args": [
+    "/absolute/path/to/caldera-plugin/dist/cli.js",
+    "mcp",
+    "--root",
+    "/absolute/path/to/your-project"
+  ]
+}
+```
+
+For Claude Desktop, this entry belongs under `mcpServers.caldera` in its MCP configuration. Restart the client after changing configuration. Local MCP Apps are documented by Claude Desktop; Caldera-specific installation still needs client testing. Cursor, VS Code and Antigravity App also document Apps support. Their terminal or remote execution surfaces can differ.
+
+ChatGPT desktop local-plugin distribution requires approved partner access. ChatGPT web cannot start this local process. Do not expose the server through a public tunnel to work around that limit.
+
+## Tools and files
+
+- `caldera_open`: open an absolute path under an allowed root. Set `createSource` to create a new file without replacing an existing one. Markdown `blockIndex` is zero-based.
+- `caldera_inspect`: read current source, diagram inspection and full-file revision.
+- `caldera_edit`: replace the selected Mermaid source using the inspected revision and a unique `operationId`. Surrounding Markdown stays intact.
+- `caldera_verify`: read the current disk content and verify a save receipt.
+- `caldera_commit`: save full-file edits from the embedded app. This is app-only metadata, with the same server authorization and revision checks.
+
+The visual editor saves changes through the local server and reports pending saves or errors. Agent source replacement requires valid supported diagram source. The app can retain incomplete source drafts. A file can be opened by only one Caldera server owner at a time. The file cap is 1,000,000 UTF-8 bytes; diagram operations also have Caldera's source limits.
+
+Use `node dist/cli.js --version` for the package version and `node dist/cli.js doctor --json` to check installed artifacts. `open`, `status`, and `stop` CLI subcommands are planned; this prototype does not implement them.
+
+## Conflicts and recovery
+
+Every write checks the full-file content hash. If another application changes the file, inspect the current source and apply a revised change. The server never silently forces a stale edit. Atomic file replacement prevents partial writes; unrelated programs can still race a save.
+
+The server creates a sibling `.caldera-lock` file while it owns a document. Graceful shutdown removes its locks. A crash can leave a lock behind. Close the owning client and confirm its recorded process has exited before removing that specific lock. Do not remove a lock while another Caldera process is active on the file. Automatic stale-lock recovery and a shared multi-client owner are future work.
+
+File roots are local to the machine running the server. A remote coding environment does not automatically gain access to files on your laptop. Permit trusted project folders only; this prototype assumes unrelated programs do not maliciously swap directory paths during file operations.
+
+## Current verification
+
+Implementation acceptance results and exact versions are recorded in [prototype verification](verification.md). Inline UI support is tracked separately from tool support. The snapshot skill remains usable when the client cannot display MCP Apps.

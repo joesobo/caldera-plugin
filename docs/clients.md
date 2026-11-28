@@ -2,7 +2,9 @@
 
 Choose your client below. You need that client installed and **Node.js 22 or later** in the environment where it runs commands. Check Node with `node --version` in a terminal.
 
-All installation methods use the same Caldera skill. Codex and Claude Code installation has been tested. The other methods follow official client documentation and still need testing in those clients.
+For the local file-backed MCP prototype, use the separate [local MCP setup](local-mcp.md). The instructions below install the snapshot skill; they do not register a local server or grant folder access.
+
+All installation methods below use the same Caldera skill. Codex and Claude Code installation has been tested. The other methods follow official client documentation and still need testing in those clients.
 
 ## Codex
 

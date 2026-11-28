@@ -4,26 +4,39 @@
 
 The local server opens Mermaid files and Markdown notes, applies guarded diagram changes, and serves the bundled Caldera visual editor to MCP Apps clients. The current prototype uses one stdio process per client connection. It starts through your client and exits when the connection closes. It has no hosted endpoint, login requirement or background browser. `caldera_view` starts a loopback listener in that same process only when you request a live browser editor.
 
-## Install from this repository
+## Install the Codex plugin
+
+Install Node.js 22 or later, then run:
+
+```sh
+codex plugin marketplace add joesobo/caldera-plugin
+codex plugin add caldera@caldera
+```
+
+Start a new Codex session. The plugin starts its bundled stdio server and creates `~/Documents/Caldera` if needed. Only that dedicated folder is authorized by default. The server reports its exact absolute path to the model during initialization. The installed plugin needs no dependency installation or build. Files in your current project are outside this root. For a different folder, use the explicit registration below and disable the plugin server or choose a separate MCP name.
+
+Ask Codex:
+
+> Use $caldera to create architecture.mmd in the authorized Caldera folder, verify the saved file, and give me a live local editor link.
+
+## Explicit folders or other clients
 
 Install Node.js 22 or later and Git, then run:
 
 ```sh
 git clone https://github.com/joesobo/caldera-plugin.git
 cd caldera-plugin
-npm ci
-npm run build
-node dist/cli.js doctor --json
+node runtime/cli.mjs doctor --json
 ```
 
 Doctor should report `"ok":true`. The repository includes compiled editor artifacts, so you do not need access to Caldera's application source or its development toolchain. Normal operation works offline after installation. Model-visible tool data can still be sent to your AI provider.
 
-### Codex
+### Codex with an explicit folder
 
 From the cloned plugin directory, register a folder you want Caldera to access:
 
 ```sh
-codex mcp add caldera -- node "$PWD/dist/cli.js" mcp --root "/absolute/path/to/your-project"
+codex mcp add caldera -- node "$PWD/runtime/cli.mjs" mcp --root "/absolute/path/to/your-project"
 ```
 
 Use an absolute Node executable path if your desktop client's PATH cannot find Node. Start a new session in your project. Check `codex mcp list`, then ask:
@@ -35,7 +48,7 @@ Use a separate MCP name if you already have a server named `caldera`. To remove 
 ### Claude Code
 
 ```sh
-claude mcp add --transport stdio caldera -- node "/absolute/path/to/caldera-plugin/dist/cli.js" mcp --root "/absolute/path/to/your-project"
+claude mcp add --transport stdio caldera -- node "/absolute/path/to/caldera-plugin/runtime/cli.mjs" mcp --root "/absolute/path/to/your-project"
 ```
 
 ### Desktop Apps clients
@@ -46,7 +59,7 @@ Use your client's local MCP configuration with this server entry. The surroundin
 {
   "command": "/absolute/path/to/node",
   "args": [
-    "/absolute/path/to/caldera-plugin/dist/cli.js",
+    "/absolute/path/to/caldera-plugin/runtime/cli.mjs",
     "mcp",
     "--root",
     "/absolute/path/to/your-project"
@@ -70,7 +83,7 @@ ChatGPT desktop local-plugin distribution requires approved partner access. Chat
 
 The visual editor saves changes through the local server and reports pending saves or errors. Agent source replacement requires valid supported diagram source. The app can retain incomplete source drafts. A file can be opened by only one Caldera server owner at a time. The file cap is 1,000,000 UTF-8 bytes; diagram operations also have Caldera's source limits.
 
-Use `node dist/cli.js --version` for the package version and `node dist/cli.js doctor --json` to check installed artifacts. `open`, `status`, and `stop` CLI subcommands are planned; this prototype does not implement them.
+Use `node runtime/cli.mjs --version` for the package version and `node runtime/cli.mjs doctor --json` to check installed artifacts. `open`, `status`, and `stop` CLI subcommands are planned; this prototype does not implement them.
 
 ## View and continue editing
 

@@ -103,6 +103,9 @@ export class Documents {
     );
     return new Documents(canonical, core);
   }
+  get allowedRoots(): readonly string[] {
+    return [...this.roots];
+  }
   private async resolve(input: string) {
     if (!path.isAbsolute(input))
       fail("INVALID_PATH", "File path must be absolute");

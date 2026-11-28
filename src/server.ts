@@ -17,10 +17,15 @@ import {
   textSchema,
   toolResult,
 } from "./toolProtocol.js";
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 export const RESOURCE_URI = "ui://caldera/editor.html";
 export function createServer(documents: Documents) {
-  const server = new McpServer({ name: "caldera", version: VERSION });
+  const server = new McpServer(
+    { name: "caldera", version: VERSION },
+    {
+      instructions: `Caldera can read and write diagram files only inside these authorized folders: ${JSON.stringify(documents.allowedRoots)}. Use absolute file paths inside these folders. For new diagrams, use caldera_open with createSource, inspect before editing, verify saves, and return caldera_view for a live local editor link. Access to other folders requires a separately configured mcp --root server.`,
+    },
+  );
   const views = new LocalViews(documents);
   const originalClose = server.close.bind(server);
   server.close = async () => {

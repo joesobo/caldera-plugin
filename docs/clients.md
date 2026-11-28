@@ -4,7 +4,7 @@
 
 Choose your client below. You need that client installed and **Node.js 22 or later** in the environment where it runs commands. Check Node with `node --version` in a terminal.
 
-For the local file-backed MCP prototype, use the separate [local MCP setup](local-mcp.md). The instructions below install the snapshot skill; they do not register a local server or grant folder access.
+For the local file-backed MCP prototype, use the separate [local MCP setup](local-mcp.md). The Codex plugin includes the local MCP server and shared skill. It creates and authorizes only `~/Documents/Caldera`. Other client instructions below install the snapshot skill; configure their local MCP server separately.
 
 All installation methods below use the same Caldera skill. Codex and Claude Code installation has been tested. The other methods follow official client documentation and still need testing in those clients.
 
@@ -17,9 +17,9 @@ codex plugin marketplace add joesobo/caldera-plugin
 codex plugin add caldera@caldera
 ```
 
-Start a new Codex session in your project and send:
+The plugin includes a self-contained server, so no `npm ci`, build, or `codex mcp add` step is needed. Node.js 22 or later must be available to Codex. Start a new Codex session in your project and send:
 
-> Use $caldera to create a flowchart of this project's main components. Save it as architecture.mmd and give me an Open in Caldera link.
+> Use $caldera to create a flowchart of this project's main components. Save architecture.mmd in the authorized Caldera folder, verify the save, and give me a live local editor link.
 
 Run `codex plugin list` in your terminal to check that `caldera@caldera` is installed and enabled. See the [Codex plugin documentation](https://developers.openai.com/plugins/build/plugins) for client configuration.
 

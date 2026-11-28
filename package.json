@@ -1,6 +1,6 @@
 {
   "name": "caldera-agent-plugin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": false,
   "type": "module",
   "description": "Create Mermaid diagrams and open them in Caldera with compatible coding agents",
@@ -9,7 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc && node scripts/build-view.mjs",
+    "build": "tsc && node scripts/build-view.mjs && node scripts/build-runtime.mjs",
     "typecheck": "tsc --noEmit && tsc --project tsconfig.browser.json",
     "lint": "biome check .",
     "test": "npm run build && node --test tests/*.test.mjs",
@@ -23,7 +23,7 @@
     "url": "https://github.com/joesobo/caldera-plugin.git"
   },
   "bin": {
-    "caldera": "dist/cli.js"
+    "caldera": "runtime/cli.mjs"
   },
   "files": [
     "dist/",
@@ -39,7 +39,9 @@
     ".antigravity-plugin/",
     "README.md",
     "LICENSE",
-    ".agents/"
+    ".agents/",
+    "runtime/",
+    "mcp.json"
   ],
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "2.0.4",

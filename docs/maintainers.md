@@ -1,6 +1,6 @@
 # Maintainer guide
 
-This repository distributes the local MCP package, compiled Caldera editor artifacts, and a shared snapshot skill. Client manifests point to `skills/caldera`; explicit MCP configuration grants access to selected folders.
+This repository distributes the local MCP package, compiled Caldera editor artifacts, and a shared snapshot skill. The Codex manifest loads the shared skill and bundled MCP server. Its default file root is `~/Documents/Caldera`. Separate MCP configuration can grant access to other selected folders.
 
 ## Check a change
 
@@ -41,13 +41,13 @@ The import verifies hashes and refuses a dirty source build. It copies the edito
 
 ## Version and release
 
-Keep package and client manifest versions aligned. Commit the lockfile and compiled vendor assets. Build before packing; the tarball contains `dist/` and vendor assets without needing the private source checkout. The current installation is a repository clone plus npm setup. Do not tell users an npm registry name is available before publishing and verifying it.
+Keep package and client manifest versions aligned. Commit the lockfile, compiled vendor assets and generated `runtime/` files. Build before packing; the tarball contains `dist/` and vendor assets without needing the private source checkout. Codex marketplace installation uses the bundled runtime without an npm setup step. Repository development still uses npm setup. Do not tell users an npm registry name is available before publishing and verifying it.
 
 Use the host or package manager's update mechanism. Existing sessions keep their loaded version until restarted. Do not replace a dirty editor mid-session. Keep the previous package available for rollback. The [architecture note](architecture.md) describes component ownership and deferred shared-service work.
 
 ## Official directory listings
 
-Users can install from this public repository before it appears in an official directory. The Antigravity partner intake was submitted on November 28, 2026 and is awaiting review. OpenAI, Claude, and Cursor submissions are not yet complete. Submission does not mean approval or a published listing.
+Users can install from this public repository before it appears in an official directory. The Antigravity partner intake was submitted on November 28, 2026 and is awaiting review. Joe reported submitting the Cursor publisher application; directory approval is unconfirmed. Claude submission remains paused until his account is recovered. OpenAI submission status is recorded below. Submission does not mean approval or a published listing.
 
 | Directory | Submission route |
 | --- | --- |
@@ -56,4 +56,4 @@ Users can install from this public repository before it appears in an official d
 | Cursor | Submit the public repository at [Cursor Marketplace publishing](https://cursor.com/marketplace/publish). |
 | Antigravity | Follow the intake linked from [Antigravity publishing guidance](https://antigravity.google/docs/build-plugins/#publish-to-the-antigravity-marketplace). |
 
-The snapshot skill and optional local MCP server run locally, so a listing must accurately identify the client surfaces and installation path. This release needs no hosted MCP endpoint. OpenAI currently does not support adding an MCP server to an existing skills-only listing; check its current submission requirements before expanding that integration.
+The snapshot skill and optional local MCP server run locally, so a listing must accurately identify the client surfaces and installation path. This release needs no hosted MCP endpoint. OpenAI requires a new draft with MCP in its initial package. Local stdio submissions require an approved partner organization; the portal must confirm whether this organization can proceed. The existing skills-only draft is unpublished and blocked. Use the [reviewer checks](submission-checks.md) for the new local MCP package.

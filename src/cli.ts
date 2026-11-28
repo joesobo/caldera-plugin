@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { access, readFile } from "node:fs/promises";
+import { access, mkdir, readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import path from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { loadCore, vendorUrl } from "./core.js";
@@ -71,11 +73,20 @@ async function main(args: string[]) {
     if (!ok) process.exitCode = 1;
     return;
   }
-  if (args[0] !== "mcp")
+  if (args[0] !== "mcp" && args[0] !== "plugin-mcp")
     throw new Error(
-      "Usage: caldera mcp --root <absolute directory> [--root <directory>] | doctor --json | --version",
+      "Usage: caldera plugin-mcp | mcp --root <absolute directory> [--root <directory>] | doctor --json | --version",
     );
   const roots: string[] = [];
+  if (args[0] === "plugin-mcp") {
+    if (args.length !== 1)
+      throw new Error(
+        "plugin-mcp accepts no arguments; use mcp --root for custom folders",
+      );
+    const root = path.join(homedir(), "Documents", "Caldera");
+    await mkdir(root, { recursive: true });
+    roots.push(root);
+  }
   for (let index = 1; index < args.length; index += 2) {
     const root = args[index + 1];
     if (args[index] !== "--root" || !root)

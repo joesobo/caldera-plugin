@@ -1,6 +1,6 @@
 {
   "name": "caldera",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Create Mermaid diagrams with your agent and edit them visually in Caldera.",
   "skills": "./skills/",
   "interface": {
@@ -16,5 +16,6 @@
     "privacyPolicyURL": "https://calderacanvas.com/privacy/",
     "termsOfServiceURL": "https://calderacanvas.com/terms/",
     "category": "Productivity"
-  }
+  },
+  "mcpServers": "./mcp.json"
 }

@@ -292,6 +292,61 @@ test("simultaneous reuse across files rejects the second payload", async (t) => 
   assert.equal(results[1].reason.code, "OPERATION_REUSED");
   assert.equal(await fs.readFile(two.path, "utf8"), "B");
 });
+test("concurrent retries share a failed save and release its operation ID after settlement", async (t) => {
+  let enter;
+  let finish;
+  const started = new Promise((resolve) => {
+    enter = resolve;
+  });
+  const gate = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const failure = new Error("Replacement failed");
+  let attempts = 0;
+  let failing = true;
+  const { owner, file } = await setup(t, {
+    ...fixture,
+    async replaceDiagram(input) {
+      attempts++;
+      if (failing) {
+        enter();
+        await gate;
+        throw failure;
+      }
+      return fixture.replaceDiagram(input);
+    },
+  });
+  const opened = await owner.open({ path: file, createSource: "A" });
+  const input = {
+    documentId: opened.documentId,
+    expectedRevision: opened.revision,
+    operationId: "retry-failure",
+    source: "B",
+  };
+  const first = owner.write(input);
+  await started;
+  const retry = owner.write({ ...input });
+  const outcomes = Promise.allSettled([first, retry]);
+  await assert.rejects(
+    owner.write({ ...input, source: "C" }),
+    code("OPERATION_REUSED"),
+  );
+  finish();
+  for (const outcome of await outcomes) {
+    assert.equal(outcome.status, "rejected");
+    assert.equal(outcome.reason, failure);
+  }
+  assert.equal(attempts, 1);
+  assert.equal(await fs.readFile(file, "utf8"), "A");
+
+  failing = false;
+  const saved = await owner.write({ ...input, source: "C" });
+  assert.equal(attempts, 2);
+  assert.equal(saved.text, "C");
+  assert.deepEqual(await owner.write({ ...input, source: "C" }), saved);
+  assert.equal(attempts, 2);
+});
+
 test("rejects invalid Unicode before writing and preserves BOM bytes", async (t) => {
   const { owner, file } = await setup(t);
   const original = "\uFEFFflowchart LR\r\n A-->B\r\n";

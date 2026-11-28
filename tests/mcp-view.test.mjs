@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { request } from "node:http";
+import { request, Server } from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -218,4 +218,73 @@ test("expired views and closed listener cannot dispatch", async (t) => {
   }
   await views.close();
   await assert.rejects(fetch(base));
+});
+
+test("closing during inspection prevents listener startup", async () => {
+  const inspected = Promise.withResolvers();
+  const views = new LocalViews({ inspect: () => inspected.promise });
+  const opening = views.open("document");
+  await views.close();
+  inspected.resolve();
+  await assert.rejects(opening, { code: "CLOSED" });
+  await assert.rejects(views.open("document"), { code: "CLOSED" });
+});
+
+test("closing during startup rejects pending opens and shares shutdown", async (t) => {
+  const views = new LocalViews({ inspect: async () => {} });
+  t.after(() => views.close());
+  const originalListen = Server.prototype.listen;
+  let start;
+  t.mock.method(Server.prototype, "listen", function (...args) {
+    start = () => Reflect.apply(originalListen, this, args);
+    return this;
+  });
+  const opening = views.open("document");
+  await Promise.resolve();
+  assert.equal(typeof start, "function");
+  const closed = views.close();
+  assert.equal(views.close(), closed);
+  const rejected = assert.rejects(opening, { code: "CLOSED" });
+  start();
+  await Promise.all([closed, rejected]);
+  await assert.rejects(views.open("document"), { code: "CLOSED" });
+});
+
+test("listener errors allow retry and concurrent opens share one startup", async (t) => {
+  const views = new LocalViews({ inspect: async () => {} });
+  t.after(() => views.close());
+  const originalListen = Server.prototype.listen;
+  let attempts = 0;
+  let failedServer;
+  let failedCallback;
+  t.mock.method(Server.prototype, "listen", function (...args) {
+    attempts += 1;
+    if (attempts === 1) {
+      failedServer = this;
+      failedCallback = args[2];
+      this.once("listening", args[2]);
+      queueMicrotask(() => this.emit("error", new Error("Listener failed")));
+      return this;
+    }
+    return Reflect.apply(originalListen, this, args);
+  });
+  await assert.rejects(views.open("document"), /Listener failed/);
+  assert.equal(
+    failedServer.listeners("listening").includes(failedCallback),
+    false,
+  );
+  assert.equal(failedServer.listenerCount("error"), 0);
+  const links = await Promise.all([
+    views.open("document"),
+    views.open("other"),
+  ]);
+  assert.equal(attempts, 2);
+  assert.equal(new URL(links[0].url).origin, new URL(links[1].url).origin);
+  assert.notEqual(
+    new URL(links[0].url).pathname,
+    new URL(links[1].url).pathname,
+  );
+  assert.equal((await fetch(links[0].url)).status, 200);
+  await views.close();
+  await assert.rejects(fetch(links[0].url));
 });

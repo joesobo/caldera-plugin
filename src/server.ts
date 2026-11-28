@@ -27,10 +27,6 @@ export function createServer(documents: Documents) {
     await views.close();
     await originalClose();
   };
-  const id = documentIdSchema;
-  const text = textSchema;
-  const expectedRevision = revisionSchema;
-  const result = toolResult;
   server.registerTool(
     "caldera_view",
     {
@@ -40,7 +36,7 @@ export function createServer(documents: Documents) {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (args) => {
-      const response = await result(() => views.open(args.documentId));
+      const response = await toolResult(() => views.open(args.documentId));
       if ("url" in response.structuredContent) {
         const view = response.structuredContent;
         return {
@@ -69,7 +65,7 @@ export function createServer(documents: Documents) {
       },
     },
     (args) =>
-      result(async () => {
+      toolResult(async () => {
         const closed = await documents.release(args.documentId);
         views.invalidate(args.documentId);
         return closed;
@@ -84,7 +80,7 @@ export function createServer(documents: Documents) {
         "Open or exclusively create a local Mermaid file or Markdown note within an allowed root.",
       inputSchema: z.object({
         path: z.string().min(1).max(4096),
-        createSource: text.optional(),
+        createSource: textSchema.optional(),
         blockIndex: z.number().int().nonnegative().max(10000).optional(),
       }),
       annotations: {
@@ -94,7 +90,7 @@ export function createServer(documents: Documents) {
       },
       _meta: meta,
     },
-    (args) => result(() => documents.open(args)),
+    (args) => toolResult(() => documents.open(args)),
   );
   registerAppTool(
     server,
@@ -106,7 +102,7 @@ export function createServer(documents: Documents) {
       annotations: { readOnlyHint: true, openWorldHint: false },
       _meta: meta,
     },
-    (args) => result(() => documents.inspect(args.documentId)),
+    (args) => toolResult(() => documents.inspect(args.documentId)),
   );
   registerAppTool(
     server,
@@ -115,10 +111,10 @@ export function createServer(documents: Documents) {
       description:
         "Replace the selected diagram source with a full-file revision precondition. Retry with the same operationId and payload.",
       inputSchema: z.object({
-        documentId: id,
-        expectedRevision,
-        source: text,
-        operationId: id,
+        documentId: documentIdSchema,
+        expectedRevision: revisionSchema,
+        source: textSchema,
+        operationId: documentIdSchema,
       }),
       annotations: {
         readOnlyHint: false,
@@ -128,7 +124,7 @@ export function createServer(documents: Documents) {
       },
       _meta: meta,
     },
-    (args) => result(() => documents.write(args)),
+    (args) => toolResult(() => documents.write(args)),
   );
   registerAppTool(
     server,
@@ -136,11 +132,15 @@ export function createServer(documents: Documents) {
     {
       description:
         "Reread persisted content and optionally verify a save receipt.",
-      inputSchema: z.object({ documentId: id, receiptId: id.optional() }),
+      inputSchema: z.object({
+        documentId: documentIdSchema,
+        receiptId: documentIdSchema.optional(),
+      }),
       annotations: { readOnlyHint: true, openWorldHint: false },
       _meta: meta,
     },
-    (args) => result(() => documents.verify(args.documentId, args.receiptId)),
+    (args) =>
+      toolResult(() => documents.verify(args.documentId, args.receiptId)),
   );
   registerAppTool(
     server,
@@ -157,7 +157,7 @@ export function createServer(documents: Documents) {
       },
       _meta: { ui: { resourceUri: RESOURCE_URI, visibility: ["app"] } },
     },
-    (args) => result(() => documents.write(args)),
+    (args) => toolResult(() => documents.write(args)),
   );
   registerAppResource(
     server,

@@ -13,6 +13,12 @@ const MAX_VIEWS = 64;
 const LIFETIME = 8 * 60 * 60 * 1000;
 const BODY_LIMIT = MAX_BYTES * 6 + 4096;
 const secret = () => randomBytes(32).toString("hex");
+type ListenerState =
+  | { status: "idle" }
+  | { status: "starting"; ready: Promise<string> }
+  | { status: "listening"; origin: string }
+  | { status: "closed"; finished: Promise<void> };
+
 type View = {
   documentId: string;
   bootstrap: string | undefined;
@@ -23,9 +29,7 @@ const shell = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="
 
 export class LocalViews {
   private views = new Map<string, View>();
-  private origin: string | undefined;
-  private starting: Promise<void> | undefined;
-  private closed = false;
+  private listener: ListenerState = { status: "idle" };
   private http = createServer((req, res) => {
     void this.handle(req, res);
   });
@@ -34,12 +38,14 @@ export class LocalViews {
     for (const [id, view] of this.views)
       if (view.expires <= Date.now()) this.views.delete(id);
   }
+  private requireOpen() {
+    if (this.listener.status === "closed")
+      throw new DocumentError("CLOSED", "Local view owner is closed");
+  }
   async open(documentId: string) {
-    if (this.closed)
-      throw new DocumentError("CLOSED", "Local view owner is closed");
+    this.requireOpen();
     await this.documents.inspect(documentId);
-    if (this.closed)
-      throw new DocumentError("CLOSED", "Local view owner is closed");
+    this.requireOpen();
     this.prune();
     let entry = [...this.views].find(
       ([, view]) => view.documentId === documentId,
@@ -64,22 +70,11 @@ export class LocalViews {
     const [id, view] = entry;
     // Each explicit request can authenticate a new browser; existing tabs keep their session.
     view.bootstrap = secret();
-    if (!this.starting)
-      this.starting = new Promise<void>((resolve, reject) => {
-        this.http.once("error", reject);
-        this.http.listen(0, "127.0.0.1", () => {
-          this.http.removeListener("error", reject);
-          const address = this.http.address();
-          if (!address || typeof address === "string")
-            return reject(new Error("Local listener unavailable"));
-          this.origin = `http://127.0.0.1:${address.port}`;
-          resolve();
-        });
-      });
-    await this.starting;
+    const origin = await this.listen();
+    this.requireOpen();
     return {
       documentId,
-      url: `${this.origin}/view/${id}/#${view.bootstrap}`,
+      url: `${origin}/view/${id}/#${view.bootstrap}`,
       expiresAt: new Date(view.expires).toISOString(),
       message:
         "Open this link on the machine running Caldera MCP. It stays connected to this document until closed, expiry, or the MCP connection ends. Use Refresh in the editor to read agent edits.",
@@ -89,14 +84,57 @@ export class LocalViews {
     for (const [id, view] of this.views)
       if (view.documentId === documentId) this.views.delete(id);
   }
-  async close() {
-    this.closed = true;
+  private async listen(): Promise<string> {
+    if (this.listener.status === "closed")
+      throw new DocumentError("CLOSED", "Local view owner is closed");
+    if (this.listener.status === "listening") return this.listener.origin;
+    if (this.listener.status === "idle") {
+      const ready = new Promise<string>((resolve, reject) => {
+        const onError = (error: Error) => {
+          this.http.removeListener("listening", onListening);
+          reject(error);
+        };
+        const onListening = () => {
+          this.http.removeListener("error", onError);
+          const address = this.http.address();
+          if (!address || typeof address === "string")
+            return reject(new Error("Local listener unavailable"));
+          resolve(`http://127.0.0.1:${address.port}`);
+        };
+        this.http.once("error", onError);
+        try {
+          this.http.listen(0, "127.0.0.1", onListening);
+        } catch (error) {
+          this.http.removeListener("error", onError);
+          this.http.removeListener("listening", onListening);
+          reject(error);
+        }
+      });
+      this.listener = { status: "starting", ready };
+    }
+    const starting = this.listener;
+    try {
+      const origin = await starting.ready;
+      if (this.listener === starting)
+        this.listener = { status: "listening", origin };
+      return origin;
+    } catch (error) {
+      if (this.listener === starting) this.listener = { status: "idle" };
+      throw error;
+    }
+  }
+  close(): Promise<void> {
+    if (this.listener.status === "closed") return this.listener.finished;
+    const listener = this.listener;
     this.views.clear();
-    if (this.starting) {
-      await this.starting.catch(() => {});
+    const finished = (async () => {
+      if (listener.status === "idle") return;
+      if (listener.status === "starting") await listener.ready.catch(() => {});
       this.http.closeAllConnections();
       await new Promise<void>((resolve) => this.http.close(() => resolve()));
-    }
+    })();
+    this.listener = { status: "closed", finished };
+    return finished;
   }
   private async body(req: IncomingMessage): Promise<unknown> {
     if (!req.headers["content-type"]?.startsWith("application/json"))
@@ -127,12 +165,11 @@ export class LocalViews {
       "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     );
     try {
-      if (!this.origin || req.headers.host !== new URL(this.origin).host)
+      const origin =
+        this.listener.status === "listening" ? this.listener.origin : undefined;
+      if (!origin || req.headers.host !== new URL(origin).host)
         return reply(403, "Forbidden host");
-      if (
-        req.headers.origin !== undefined &&
-        req.headers.origin !== this.origin
-      )
+      if (req.headers.origin !== undefined && req.headers.origin !== origin)
         return reply(403, "Forbidden origin");
       if (
         req.headers["sec-fetch-site"] &&
@@ -156,7 +193,7 @@ export class LocalViews {
           await readFile(new URL("./local-view.js", import.meta.url), "utf8"),
           "text/javascript; charset=utf-8",
         );
-      if (req.method === "POST" && req.headers.origin !== this.origin)
+      if (req.method === "POST" && req.headers.origin !== origin)
         return reply(403, "Origin required");
       if (req.method === "POST" && route === "bootstrap") {
         const payload = await this.body(req);

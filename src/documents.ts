@@ -25,7 +25,7 @@ export class DocumentError extends Error {
 const fail = (code: string, message: string): never => {
   throw new DocumentError(code, message);
 };
-export const revision = (text: string) =>
+const hashText = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 function bounded(text: string) {
   if (!text.isWellFormed())
@@ -63,11 +63,11 @@ type Handle = {
   blockIndex: number;
 };
 type Operation = { payload: string; snapshot: Snapshot; bytes: number };
+type PendingOperation = { payload: string; result: Promise<Snapshot> };
 type FileVersion = {
   session: string;
   generation: number;
   hash: string;
-  revision: string;
 };
 export class Documents {
   private handles = new Map<string, Handle>();
@@ -75,7 +75,7 @@ export class Documents {
   private queues = new Map<string, Promise<unknown>>();
   private locks = new Map<string, string>();
   private operations = new Map<string, Operation>();
-  private operationPayloads = new Map<string, string>();
+  private pendingOperations = new Map<string, PendingOperation>();
   private receiptBytes = 0;
   private versions = new Map<string, FileVersion>();
   private closing = false;
@@ -182,19 +182,16 @@ export class Documents {
   // A file-session token prevents an expired retry from becoming valid again
   // after a no-op save or after the file returns to earlier bytes (ABA).
   private version(target: string, text: string, advance = false) {
-    const hash = revision(text);
+    const hash = hashText(text);
     let version = this.versions.get(target);
     if (!version) {
-      version = { session: randomUUID(), generation: 0, hash, revision: "" };
+      version = { session: randomUUID(), generation: 0, hash };
       this.versions.set(target, version);
     } else if (advance || version.hash !== hash) {
       version.generation++;
       version.hash = hash;
     }
-    version.revision = revision(
-      `${version.session}:${version.generation}:${hash}`,
-    );
-    return version.revision;
+    return hashText(`${version.session}:${version.generation}:${hash}`);
   }
   // Keep full snapshots only within the count and serialized string budgets.
   // Older retries still carry a stale file-session revision and cannot replay.
@@ -348,15 +345,15 @@ export class Documents {
       return this.snapshot(handle, await this.read(handle.path));
     });
   }
-  async write(input: {
-    documentId: string;
-    expectedRevision: string;
-    operationId: string;
-    source?: string;
-    text?: string;
-  }) {
+  async write(
+    input: {
+      documentId: string;
+      expectedRevision: string;
+      operationId: string;
+    } & ({ source: string; text?: never } | { text: string; source?: never }),
+  ) {
     const handle = this.handle(input.documentId);
-    const payload = revision(
+    const payload = hashText(
       JSON.stringify({
         documentId: input.documentId,
         expectedRevision: input.expectedRevision,
@@ -364,12 +361,17 @@ export class Documents {
         text: input.text,
       }),
     );
-    const reserved = this.operationPayloads.get(input.operationId);
-    if (reserved !== undefined && reserved !== payload)
-      fail("OPERATION_REUSED", "operationId was used with a different payload");
-    if (reserved === undefined && this.operationPayloads.size >= MAX_OPERATIONS)
+    const pending = this.pendingOperations.get(input.operationId);
+    if (pending) {
+      if (pending.payload !== payload)
+        fail(
+          "OPERATION_REUSED",
+          "operationId was used with a different payload",
+        );
+      return pending.result;
+    }
+    if (this.pendingOperations.size >= MAX_OPERATIONS)
       fail("BUSY", "Too many pending saves; wait for them to finish");
-    this.operationPayloads.set(input.operationId, payload);
     const action = this.queue(handle.path, async () => {
       this.handle(input.documentId);
       const existing = this.operations.get(input.operationId);
@@ -384,7 +386,7 @@ export class Documents {
       await this.resolve(handle.path);
       await this.assertLock(handle.path);
       const before = await this.read(handle.path);
-      const beforeHash = revision(before);
+      const beforeHash = hashText(before);
       if (this.version(handle.path, before) !== input.expectedRevision)
         fail(
           "STALE_REVISION",
@@ -397,7 +399,7 @@ export class Documents {
             text: before,
             format: handle.format,
             blockIndex: handle.blockIndex,
-            source: input.source ?? "",
+            source: input.source,
           }),
         ).text;
       bounded(text);
@@ -418,7 +420,7 @@ export class Documents {
           fail("STALE_REVISION", "File path changed during save");
         const current = await this.read(handle.path);
         this.version(handle.path, current);
-        if (revision(current) !== beforeHash)
+        if (hashText(current) !== beforeHash)
           fail("STALE_REVISION", "File changed during save");
         await this.assertLock(handle.path);
         await fs.rename(temporary, handle.path);
@@ -434,12 +436,11 @@ export class Documents {
         await fs.rm(temporary, { force: true });
       }
     });
-    try {
-      return await action;
-    } finally {
-      if (this.operationPayloads.get(input.operationId) === payload)
-        this.operationPayloads.delete(input.operationId);
-    }
+    const result = action.finally(() => {
+      this.pendingOperations.delete(input.operationId);
+    });
+    this.pendingOperations.set(input.operationId, { payload, result });
+    return result;
   }
   async release(
     documentId: string,
@@ -491,7 +492,7 @@ export class Documents {
     );
     this.handles.clear();
     this.operations.clear();
-    this.operationPayloads.clear();
+    this.pendingOperations.clear();
     this.receiptBytes = 0;
   }
 }

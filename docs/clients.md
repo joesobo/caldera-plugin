@@ -4,7 +4,7 @@
 
 Choose your client below. You need that client installed and **Node.js 22 or later** in the environment where it runs commands. Check Node with `node --version` in a terminal.
 
-For the local file-backed MCP prototype, use the separate [local MCP setup](local-mcp.md). The Codex plugin includes the local MCP server and shared skill. It creates and authorizes only `~/Documents/Caldera`. Other client instructions below install the snapshot skill; configure their local MCP server separately.
+The Codex and Claude Code plugins include the local MCP server and shared skill. Both create and authorize only `~/Documents/Caldera`. For custom folders or other clients, see the [local MCP setup](local-mcp.md).
 
 All installation methods below use the same Caldera skill. Codex and Claude Code installation has been tested. The other methods follow official client documentation and still need testing in those clients.
 
@@ -32,13 +32,20 @@ claude plugin marketplace add joesobo/caldera-plugin
 claude plugin install caldera@caldera
 ```
 
-Start a new Claude Code session in your project and enter:
+Node.js 22 or later must be on Claude Code's PATH. The plugin starts its bundled server automatically. Start a new session and run `/mcp` to check that `plugin:caldera:caldera` is connected. Then enter:
 
 ```text
-/caldera:caldera Create a flowchart of this project's main components. Save it as architecture.mmd and give me an Open in Caldera link.
+/caldera:caldera Create a flowchart of this project. Save architecture.mmd in the authorized Caldera folder, verify the save, and give me a live local editor link.
 ```
 
-Run `claude plugin list` in your terminal to check that `caldera@caldera` is enabled. See [Claude Code plugins](https://code.claude.com/docs/en/plugins/overview) for installation settings.
+If you already installed Caldera, refresh the marketplace and update the plugin before restarting Claude Code:
+
+```sh
+claude plugin marketplace update caldera
+claude plugin update caldera@caldera
+```
+
+If you registered Caldera through `claude mcp add`, that server appears separately in `/mcp`. Use the entry for the folder you want to edit. See [Claude Code plugins](https://code.claude.com/docs/en/plugins/overview) for installation settings.
 
 ## Antigravity
 

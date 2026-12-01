@@ -1,11 +1,21 @@
 {
   "name": "caldera",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Create Mermaid diagrams with your agent and edit them visually in Caldera.",
   "author": {
     "name": "Joe Soboleski"
   },
   "homepage": "https://calderacanvas.com",
   "license": "MIT",
-  "icon": "./assets/caldera-icon.png"
+  "icon": "./assets/caldera-icon.png",
+  "mcpServers": {
+    "caldera": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/runtime/cli.mjs",
+        "plugin-mcp"
+      ]
+    }
+  }
 }

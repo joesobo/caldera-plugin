@@ -19,6 +19,17 @@ Ask Codex:
 
 > Use $caldera to create architecture.mmd in the authorized Caldera folder, verify the saved file, and give me a live local editor link.
 
+## Install the Claude Code plugin
+
+Install Node.js 22 or later, then run:
+
+```sh
+claude plugin marketplace add joesobo/caldera-plugin
+claude plugin install caldera@caldera
+```
+
+Start a new Claude Code session and check `plugin:caldera:caldera` in `/mcp`. The bundled server creates and authorizes only `~/Documents/Caldera`. Ask Claude to create a diagram there and give you a live local editor link. Keep the Claude Code session open while you edit the diagram in your browser. See the [Claude Code setup](clients.md#claude-code) for update commands.
+
 ## Explicit folders or other clients
 
 Install Node.js 22 or later and Git, then run:
@@ -45,7 +56,9 @@ Use an absolute Node executable path if your desktop client's PATH cannot find N
 
 Use a separate MCP name if you already have a server named `caldera`. To remove this registration, run `codex mcp remove caldera`; this does not delete your diagrams.
 
-### Claude Code
+### Claude Code with an explicit folder
+
+Run this command to use a different folder. This registration appears as a separate server in `/mcp`.
 
 ```sh
 claude mcp add --transport stdio caldera -- node "/absolute/path/to/caldera-plugin/runtime/cli.mjs" mcp --root "/absolute/path/to/your-project"

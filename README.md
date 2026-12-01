@@ -38,7 +38,7 @@ claude plugin marketplace add joesobo/caldera-plugin
 claude plugin install caldera@caldera
 ```
 
-Start a new session and enter `/caldera:caldera`, or ask Claude to use Caldera.
+The Claude Code plugin includes the local MCP server and shared skill. Start a new session and enter `/caldera:caldera`, or ask Claude to use Caldera. Run `/mcp` to check that the server is connected. For updates and file access, see the [Claude Code setup](docs/clients.md#claude-code).
 
 ### Other clients
 

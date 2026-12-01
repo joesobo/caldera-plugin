@@ -41,7 +41,7 @@ The import verifies hashes and refuses a dirty source build. It copies the edito
 
 ## Version and release
 
-Keep package and client manifest versions aligned. Commit the lockfile, compiled vendor assets and generated `runtime/` files. Build before packing; the tarball contains `dist/` and vendor assets without needing the private source checkout. Codex marketplace installation uses the bundled runtime without an npm setup step. Repository development still uses npm setup. Do not tell users an npm registry name is available before publishing and verifying it.
+Keep package and client manifest versions aligned. Commit the lockfile, compiled vendor assets and generated `runtime/` files. Build before packing; the tarball contains `dist/` and vendor assets without needing the private source checkout. Codex and Claude Code marketplace installs use the bundled runtime without a manual npm setup step. Repository development still uses npm setup. Do not tell users an npm registry name is available before publishing and verifying it.
 
 Use the host or package manager's update mechanism. Existing sessions keep their loaded version until restarted. Do not replace a dirty editor mid-session. Keep the previous package available for rollback. The [architecture note](architecture.md) describes component ownership and deferred shared-service work.
 

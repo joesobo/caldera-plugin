@@ -37,4 +37,4 @@ UI/core artifacts share a Caldera source commit. UI styles and new diagram capab
 
 Compiled editor code is public in this repository. Its application source remains in the Caldera repository. Do not ship source maps, credentials, user files, build caches or development-only environment values. Review the artifact manifest, included notices and package file list before publishing.
 
-A clone installation runs `npm ci` and `npm run build`. A packed npm tarball includes the compiled CLI and vendor resources. Plugin marketplace installation alone installs the shared skill; local MCP registration remains explicit so users choose permitted folders. No npm registry publication or directory approval is implied by a GitHub release.
+A clone installation runs `npm ci` and `npm run build`. A packed npm tarball includes the compiled CLI and vendor resources. Codex and Claude Code marketplace installs bundle the local MCP server with the shared skill and authorize `~/Documents/Caldera` by default. To authorize another folder, register the server explicitly. No npm registry publication or directory approval is implied by a GitHub release.

@@ -62,11 +62,8 @@ SOFTWARE.
 
 ---
 
-The reset icon of the zoom controls is "rotate-ccw" from Lucide v1.14.0.
 The bundled "bird", "ban", "loader", "camera" and "truck" diagram glyphs
-also use Lucide SVGs. Event Modeling's "app-window", "settings", "terminal",
-"table" and "zap" glyphs and the "pencil" edit icon use the official
-[Lucide 1.14.0 SVGs](https://github.com/lucide-icons/lucide/tree/1.14.0/icons).
+use official [Lucide 1.14.0 SVGs](https://github.com/lucide-icons/lucide/tree/1.14.0/icons).
 Lucide (https://lucide.dev) uses the ISC License:
 
 Copyright (c) 2026 Lucide Icons and Contributors
@@ -82,6 +79,34 @@ ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
+## Tabler Icons
+
+Caldera's interface uses selected SVG glyphs from [Tabler Icons v3.54.0](https://github.com/tabler/tabler-icons/tree/v3.54.0).
+The interface sets the stroke width to match its control sizes.
+
+MIT License
+
+Copyright (c) 2020-2026 Paweł Kuna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 
 ## React

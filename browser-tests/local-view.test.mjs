@@ -69,6 +69,7 @@ test("live local browser renders, saves, refreshes agent edits, and stops on MCP
     .poll(() => readFile(opened.path, "utf8"))
     .toContain("Browser saved");
   const downloadEvent = page.waitForEvent("download");
+  await app.locator('summary[aria-label="Caldera menu"]').click();
   await app
     .getByRole("button", { name: "Download document", exact: true })
     .click();

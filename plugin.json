@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "caldera",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Create Mermaid diagrams with your agent and edit them visually in Caldera.",
   "author": {
     "name": "Joe Soboleski"

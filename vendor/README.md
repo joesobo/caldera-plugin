@@ -48,6 +48,8 @@ type Snapshot = {
 
 `caldera_inspect({documentId})` refreshes. App-only `caldera_commit({documentId,expectedRevision,text,operationId})` saves full text and must return matching text and a nonempty receiptId. Error results use `isError: true` and structured `code`/`message`. The server must not require valid Mermaid for full-document commits. The UI retains invalid raw source, serializes saves, and preserves edits made during an in-flight save. A failed/stale write stops autosave and retains local text. Reload from disk explicitly discards local edits. Copy retained source before reloading.
 
+The editor requests 640 CSS pixels of height in inline mode, capped by the host's `maxHeight`. With a fixed host height or in fullscreen, the editor fills the space the host provides.
+
 The real `SharedDiagramSurface` owns canvas and live-source operations. This embed host owns full-document Undo/Redo and persistence; ordinary application behavior is unchanged. Markdown source shows the full document. Use the diagram selector for other fences.
 
 ## Prototype limits

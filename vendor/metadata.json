@@ -1,6 +1,6 @@
 {
   "protocolVersion": 1,
-  "sourceCommit": "92a1fd1a86505d8ba441b612faef0259477af454",
+  "sourceCommit": "50a22580636f9246d9cb08da1d8729de18002ad7",
   "sourceDirty": false,
   "extApps": "2.0.4",
   "sdk": "2.4.0",
@@ -8,8 +8,8 @@
   "artifacts": [
     {
       "name": "mcp-app.html",
-      "bytes": 4830938,
-      "sha256": "7ee924ee462971d8c2ebd5c27f32e178d26f8122f21ca2e0ef9c31c641d7c66f"
+      "bytes": 4830978,
+      "sha256": "2303fb307a922e5267fdc65ceb987e0db5625670aee05d718e4bb3ec3993146f"
     },
     {
       "name": "core.mjs",

@@ -165,6 +165,61 @@ test("local view authenticates once, scopes documents, validates calls and saves
   views.invalidate(snapshot.documentId);
   assert.equal((await fetch(base)).status, 404);
 });
+test("local view commit check preserves the file and requires its authenticated document", async (t) => {
+  const { documents, snapshot, post, tool, root } = await setup(t);
+
+  const checkedResponse = await tool({
+    name: "caldera_commit",
+    arguments: { documentId: snapshot.documentId, checkOnly: true },
+  });
+  const checked = await checkedResponse.json();
+
+  assert.equal(checkedResponse.status, 200);
+  assert.equal(checked.isError, undefined);
+  assert.equal(checked.structuredContent.revision, snapshot.revision);
+  assert.equal(checked.structuredContent.text, snapshot.text);
+  assert.equal(checked.structuredContent.receiptId, undefined);
+  assert.equal(await readFile(snapshot.path, "utf8"), snapshot.text);
+  assert.equal(
+    (await documents.inspect(snapshot.documentId)).revision,
+    snapshot.revision,
+  );
+  assert.equal(
+    (
+      await post("tool", {
+        name: "caldera_commit",
+        arguments: { documentId: snapshot.documentId, checkOnly: true },
+      })
+    ).status,
+    403,
+  );
+  const other = await documents.open({
+    path: path.join(root, "other.mmd"),
+    createSource: "flowchart LR\nC --> D\n",
+  });
+  assert.equal(
+    (
+      await tool({
+        name: "caldera_commit",
+        arguments: { documentId: other.documentId, checkOnly: true },
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await tool({
+        name: "caldera_commit",
+        arguments: {
+          documentId: snapshot.documentId,
+          checkOnly: true,
+          text: "ignored",
+        },
+      })
+    ).status,
+    400,
+  );
+});
 test("wrong Host, absent Origin, oversized payload and arbitrary routes fail before document dispatch", async (t) => {
   const { base, cookie, tool, snapshot } = await setup(t);
   const status = await new Promise((resolve, reject) => {

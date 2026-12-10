@@ -92,7 +92,10 @@ ChatGPT desktop local-plugin distribution requires approved partner access. Chat
 - `caldera_verify`: read the current disk content and verify a recent save receipt.
 - `caldera_view`: get a live local editor link for an open document. It uses the same file and server, with no separate editor process.
 - `caldera_close`: close a document and release its lock. Any local view for that document stops working.
-- `caldera_commit`: save full-file edits from the embedded app. This is app-only metadata, with the same server authorization and revision checks.
+- `caldera_commit`: save full-file edits from the embedded app. This is app-only metadata, with the same server authorization and revision checks. The editor first calls this route with `{documentId, checkOnly: true}` to check host access. That request reads the document without writing or creating a save receipt.
+
+A widget opens in read-only mode when its host blocks the save tool. You can still pan, zoom, view the source, or download the document. Use `caldera_view` to open the editable local view in a browser.
+
 
 The visual editor saves changes through the local server and reports pending saves or errors. Agent source replacement requires valid supported diagram source. The app can retain incomplete source drafts. A file can be opened by only one Caldera server owner at a time. The file cap is 1,000,000 UTF-8 bytes; diagram operations also have Caldera's source limits.
 

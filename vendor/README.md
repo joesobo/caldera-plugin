@@ -46,7 +46,7 @@ type Snapshot = {
 };
 ```
 
-`caldera_inspect({documentId})` refreshes. App-only `caldera_commit({documentId,expectedRevision,text,operationId})` saves full text and must return matching text and a nonempty receiptId. Error results use `isError: true` and structured `code`/`message`. The server must not require valid Mermaid for full-document commits. The UI retains invalid raw source, serializes saves, and preserves edits made during an in-flight save. A failed/stale write stops autosave and retains local text. Reload from disk explicitly discards local edits. Copy retained source before reloading.
+`caldera_inspect({documentId})` refreshes. The editor verifies access with the app-only `caldera_commit({documentId,checkOnly:true})`. This reads the current snapshot without changing the file. Hosts that block this call get a read-only canvas and source view. A normal `caldera_commit({documentId,expectedRevision,text,operationId})` saves full text and must return matching text and a nonempty receiptId. Error results use `isError: true` and structured `code`/`message`. The server must not require valid Mermaid for full-document commits. The UI retains invalid raw source, serializes saves, and preserves edits made during an in-flight save. A failed or stale write pauses editing and retains local text. The Caldera menu can download the draft, discard unsaved edits locally, or reload the file when the host connection works.
 
 The editor requests 640 CSS pixels of height in inline mode, capped by the host's `maxHeight`. With a fixed host height or in fullscreen, the editor fills the space the host provides.
 

@@ -34,6 +34,70 @@ test("SDK client initializes stdio and sees app-only commit metadata", async (t)
   assert.equal(error.isError, true);
   assert.equal(error.structuredContent.code, "OUTSIDE_ROOT");
 });
+test("app-only commit check reads the document without changing its revision or file", async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "caldera-probe-"));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [cli, "mcp", "--root", root],
+    stderr: "pipe",
+  });
+  const client = new Client({ name: "caldera-probe-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(transport);
+  const file = path.join(root, "diagram.mmd");
+  const opened = await client.callTool({
+    name: "caldera_open",
+    arguments: { path: file, createSource: "flowchart LR\nA --> B\n" },
+  });
+  const before = opened.structuredContent;
+  const stat = await fs.stat(file);
+
+  const checked = await client.callTool({
+    name: "caldera_commit",
+    arguments: { documentId: before.documentId, checkOnly: true },
+  });
+
+  assert.equal(checked.isError, undefined);
+  assert.deepEqual(checked.structuredContent, before);
+  assert.equal(checked.structuredContent.receiptId, undefined);
+  assert.equal(await fs.readFile(file, "utf8"), before.text);
+  assert.equal((await fs.stat(file)).mtimeMs, stat.mtimeMs);
+  const inspected = await client.callTool({
+    name: "caldera_inspect",
+    arguments: { documentId: before.documentId },
+  });
+  assert.equal(inspected.structuredContent.revision, before.revision);
+
+  const saved = await client.callTool({
+    name: "caldera_commit",
+    arguments: {
+      documentId: before.documentId,
+      expectedRevision: before.revision,
+      operationId: "edit-after-check",
+      text: "flowchart LR\nA --> Edited\n",
+    },
+  });
+  assert.equal(saved.isError, undefined);
+  assert.ok(saved.structuredContent.receiptId);
+  assert.equal(await fs.readFile(file, "utf8"), saved.structuredContent.text);
+
+  const rejected = await client.callTool({
+    name: "caldera_commit",
+    arguments: {
+      documentId: before.documentId,
+      checkOnly: true,
+      text: "ignored",
+    },
+  });
+  assert.equal(rejected.isError, true);
+  const unknown = await client.callTool({
+    name: "caldera_commit",
+    arguments: { documentId: "missing-document", checkOnly: true },
+  });
+  assert.equal(unknown.isError, true);
+  assert.equal(unknown.structuredContent.code, "UNKNOWN_DOCUMENT");
+});
 test("stdio exits on EOF without a daemon", { timeout: 5000 }, async () => {
   const child = spawn(process.execPath, [cli, "mcp", "--root", os.tmpdir()], {
     stdio: ["pipe", "pipe", "pipe"],

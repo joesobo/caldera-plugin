@@ -7,7 +7,12 @@ import {
 } from "node:http";
 import { vendorUrl } from "./core.js";
 import { DocumentError, type Documents, MAX_BYTES } from "./documents.js";
-import { commitSchema, inspectSchema, toolResult } from "./toolProtocol.js";
+import {
+  commitInputSchema,
+  commitSchema,
+  inspectSchema,
+  toolResult,
+} from "./toolProtocol.js";
 
 const MAX_VIEWS = 64;
 const LIFETIME = 8 * 60 * 60 * 1000;
@@ -249,13 +254,13 @@ export class LocalViews {
         )
           return reply(403, "Tool unavailable");
         const args = (
-          payload.name === "caldera_inspect" ? inspectSchema : commitSchema
+          payload.name === "caldera_inspect" ? inspectSchema : commitInputSchema
         ).safeParse(payload.arguments);
         if (!args.success) return reply(400, "Invalid tool arguments");
         if (args.data.documentId !== view.documentId)
           return reply(403, "Document unavailable");
         const result = await toolResult(() =>
-          payload.name === "caldera_inspect"
+          payload.name === "caldera_inspect" || "checkOnly" in args.data
             ? this.documents.inspect(view.documentId)
             : this.documents.write(commitSchema.parse(args.data)),
         );

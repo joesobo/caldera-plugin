@@ -9,7 +9,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { chromium, expect } from "@playwright/test";
 
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
-test("live local browser renders, saves, refreshes agent edits, and stops on MCP EOF", {
+test("live local browser renders, saves, exports, refreshes agent edits, and stops on MCP EOF", {
   timeout: 30000,
 }, async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "caldera-view-browser-"));
@@ -69,14 +69,25 @@ test("live local browser renders, saves, refreshes agent edits, and stops on MCP
     .poll(() => readFile(opened.path, "utf8"))
     .toContain("Browser saved");
   const downloadEvent = page.waitForEvent("download");
-  await app.locator('summary[aria-label="Caldera menu"]').click();
+  const exportTrigger = app.locator('summary[aria-label="Export"]');
+  await exportTrigger.click();
   await app
-    .getByRole("button", { name: "Download document", exact: true })
+    .getByRole("button", { name: "Export Mermaid (.mmd)", exact: true })
     .click();
   const download = await downloadEvent;
   assert.equal(
     await readFile(await download.path(), "utf8"),
     await readFile(opened.path, "utf8"),
+  );
+  assert.equal(download.suggestedFilename(), "diagram.mmd");
+  const pngEvent = page.waitForEvent("download");
+  await exportTrigger.click();
+  await app.getByRole("button", { name: "Export PNG", exact: true }).click();
+  const png = await pngEvent;
+  assert.equal(png.suggestedFilename(), "diagram.png");
+  assert.deepEqual(
+    [...(await readFile(await png.path())).subarray(0, 8)],
+    [137, 80, 78, 71, 13, 10, 26, 10],
   );
   const current = await call("caldera_inspect", {
     documentId: opened.documentId,

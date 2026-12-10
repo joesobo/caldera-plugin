@@ -82,6 +82,8 @@ Use your client's local MCP configuration with this server entry. The surroundin
 
 For Claude Desktop, this entry belongs under `mcpServers.caldera` in its MCP configuration. Restart the client after changing configuration. Local MCP Apps are documented by Claude Desktop; Caldera-specific installation still needs client testing. Cursor, VS Code and Antigravity App also document Apps support. Their terminal or remote execution surfaces can differ.
 
+Claude Desktop's Code tab can display widgets from a Claude Code plugin even when it cannot forward their tool calls. Other plugin authors have restored widget calls by registering the stdio server in Claude Desktop's own configuration. Caldera's browser link works independently of the widget's tool access. [Claude Code issue #106708](https://github.com/anthropics/claude-code/issues/106708)
+
 ChatGPT desktop local-plugin distribution requires approved partner access. ChatGPT web cannot start this local process. Do not expose the server through a public tunnel to work around that limit.
 
 ## Tools and files
@@ -92,7 +94,9 @@ ChatGPT desktop local-plugin distribution requires approved partner access. Chat
 - `caldera_verify`: read the current disk content and verify a recent save receipt.
 - `caldera_view`: get a live local editor link for an open document. It uses the same file and server, with no separate editor process.
 - `caldera_close`: close a document and release its lock. Any local view for that document stops working.
-- `caldera_commit`: save full-file edits from the embedded app. This is app-only metadata, with the same server authorization and revision checks.
+- `caldera_commit`: save full-file edits from the embedded app. This is app-only metadata, with the same server authorization and revision checks. The editor first calls this route with `{documentId, checkOnly: true}` to check host access. That request reads the document without writing or creating a save receipt.
+
+A widget opens in read-only mode when its host cannot forward tool calls or declines the save check. You can still pan, zoom, view the source, or use **Export** in the widget header to download a PNG or the source document. Use `caldera_view` to open the editable local view in a browser.
 
 The visual editor saves changes through the local server and reports pending saves or errors. Agent source replacement requires valid supported diagram source. The app can retain incomplete source drafts. A file can be opened by only one Caldera server owner at a time. The file cap is 1,000,000 UTF-8 bytes; diagram operations also have Caldera's source limits.
 

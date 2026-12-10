@@ -64,7 +64,8 @@ frame.srcdoc=${JSON.stringify(html)};
   page.on("request", (request) => requests.push(request.url()));
   let commits = 0;
   await page.exposeFunction("callCaldera", async (params) => {
-    if (params.name === "caldera_commit") commits++;
+    if (params.name === "caldera_commit" && !params.arguments.checkOnly)
+      commits++;
     return client.callTool(params);
   });
   await page.setContent(

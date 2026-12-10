@@ -10,14 +10,14 @@ import { vendorUrl } from "./core.js";
 import type { Documents } from "./documents.js";
 import { LocalViews } from "./localView.js";
 import {
-  commitSchema,
+  commitInputSchema,
   documentIdSchema,
   inspectSchema,
   revisionSchema,
   textSchema,
   toolResult,
 } from "./toolProtocol.js";
-export const VERSION = "0.5.1";
+export const VERSION = "0.5.2";
 export const RESOURCE_URI = "ui://caldera/editor.html";
 export function createServer(documents: Documents) {
   const server = new McpServer(
@@ -152,8 +152,8 @@ export function createServer(documents: Documents) {
     "caldera_commit",
     {
       description:
-        "Save complete file text from the editor, including invalid drafts, with a revision precondition.",
-      inputSchema: commitSchema,
+        "Save complete file text from the editor, including invalid drafts, with a revision precondition. Set checkOnly to true to check editor access without writing.",
+      inputSchema: commitInputSchema,
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -162,7 +162,12 @@ export function createServer(documents: Documents) {
       },
       _meta: { ui: { resourceUri: RESOURCE_URI, visibility: ["app"] } },
     },
-    (args) => toolResult(() => documents.write(args)),
+    (args) =>
+      toolResult(() =>
+        "checkOnly" in args
+          ? documents.inspect(args.documentId)
+          : documents.write(args),
+      ),
   );
   registerAppResource(
     server,

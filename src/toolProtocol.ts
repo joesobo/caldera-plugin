@@ -15,6 +15,12 @@ export const commitSchema = z
     operationId: documentIdSchema,
   })
   .strict();
+export const commitInputSchema = z.union([
+  commitSchema,
+  z
+    .object({ documentId: documentIdSchema, checkOnly: z.literal(true) })
+    .strict(),
+]);
 export async function toolResult<T extends Record<string, unknown>>(
   action: () => Promise<T>,
 ) {

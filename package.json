@@ -1,6 +1,6 @@
 {
   "name": "caldera-agent-plugin",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": false,
   "type": "module",
   "description": "Create Mermaid diagrams and open them in Caldera with compatible coding agents",

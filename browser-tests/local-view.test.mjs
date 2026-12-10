@@ -70,9 +70,9 @@ test("live local browser renders, saves, exports, refreshes agent edits, and sto
     .toContain("Browser saved");
   const downloadEvent = page.waitForEvent("download");
   const exportTrigger = app.locator('summary[aria-label="Export"]');
-  await exportTrigger.click();
+  await app.getByRole("button", { name: "Edit Mermaid source" }).click();
   await app
-    .getByRole("button", { name: "Export Mermaid (.mmd)", exact: true })
+    .getByRole("button", { name: "Download Mermaid source", exact: true })
     .click();
   const download = await downloadEvent;
   assert.equal(
@@ -80,6 +80,13 @@ test("live local browser renders, saves, exports, refreshes agent edits, and sto
     await readFile(opened.path, "utf8"),
   );
   assert.equal(download.suggestedFilename(), "diagram.mmd");
+  await app.getByRole("button", { name: "Close Mermaid source" }).click();
+  const svgEvent = page.waitForEvent("download");
+  await exportTrigger.click();
+  await app.getByRole("button", { name: "Export SVG", exact: true }).click();
+  const svg = await svgEvent;
+  assert.equal(svg.suggestedFilename(), "diagram.svg");
+  assert.match(await readFile(await svg.path(), "utf8"), /<svg\b/);
   const pngEvent = page.waitForEvent("download");
   await exportTrigger.click();
   await app.getByRole("button", { name: "Export PNG", exact: true }).click();

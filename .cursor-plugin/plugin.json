@@ -1,6 +1,6 @@
 {
   "name": "caldera",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Create Mermaid diagrams with your agent and edit them visually in Caldera.",
   "author": {
     "name": "Joe Soboleski"

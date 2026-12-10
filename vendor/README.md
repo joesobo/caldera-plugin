@@ -48,6 +48,8 @@ type Snapshot = {
 
 `caldera_inspect({documentId})` refreshes. The editor opens read-only unless the host advertises `serverTools` and allows a check through the app-only `caldera_commit({documentId,checkOnly:true})` route. This check reads the current snapshot without changing the file. A normal `caldera_commit({documentId,expectedRevision,text,operationId})` saves full text and must return matching text and a nonempty receiptId. Error results use `isError: true` and structured `code`/`message`. The server must not require valid Mermaid for full-document commits. The UI retains invalid raw source, serializes saves, and preserves edits made during an in-flight save. A failed or stale write pauses editing and retains local text. The Caldera menu can download the draft, discard unsaved edits locally, or reload the file when the host connection works.
 
+The header's **Export** control downloads the current diagram as PNG or the full Mermaid or Markdown source. Both work in read-only mode. The widget requests downloads through hosts that advertise `downloadFile`. The local browser view downloads directly.
+
 The editor requests 640 CSS pixels of height in inline mode, capped by the host's `maxHeight`. With a fixed host height or in fullscreen, the editor fills the space the host provides.
 
 The real `SharedDiagramSurface` owns canvas and live-source operations. This embed host owns full-document Undo/Redo and persistence; ordinary application behavior is unchanged. Markdown source shows the full document. Use the diagram selector for other fences.

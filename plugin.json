@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "caldera",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Create diagrams and CSS themes with your agent, then edit visually in Caldera.",
   "author": {
     "name": "Joe Soboleski"

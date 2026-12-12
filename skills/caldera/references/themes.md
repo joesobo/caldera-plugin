@@ -37,7 +37,7 @@ Prefix a drawing rule with `.light` or `.dark` to change one mode. For example, 
 
 `.editor` accepts `--bg`, `--panel`, `--fg`, `--accent`, `--muted`, `--hover`, `--border`, `--selection`, `--selection-ink`, `--font-ui`, `--ui-control-radius` and `--source-keyword`, `--source-string`, `--source-number`, `--source-name`, `--source-comment`, `--source-operator`. Use the structured `.ui` palette first when it covers the requested change.
 
-Keep the sheet at 16 KB or less. Use flat rules and supported selectors. Caldera rejects scripts, external resources, `@` rules and nested CSS. Use a CSS gradient for a background instead of a remote image. Diagram-specific overrides need the kind identifier that Caldera supports. Check the current [theme guide](https://github.com/joesobo/caldera/blob/design/caldera-studio/docs/themes.md) before adding advanced settings.
+Keep the sheet at 16 KB or less. Use flat rules and supported selectors. Caldera rejects scripts, external resources, `@` rules and nested CSS. Use a CSS gradient for a background instead of a remote image. Diagram-specific overrides need the kind identifier that Caldera supports. Check the current [theme guide](https://github.com/joesobo/caldera/blob/main/docs/themes.md) before adding advanced settings.
 
 This format is part of the Caldera Studio theme editor. A bundled editor from an earlier Caldera version may not expose **Custom theme** yet. Check the app's capabilities and use a compatible Caldera build for applying the CSS.
 

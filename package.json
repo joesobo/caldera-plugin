@@ -1,6 +1,6 @@
 {
   "name": "caldera-agent-plugin",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "private": false,
   "type": "module",
   "description": "Create Mermaid diagrams and CSS themes for Caldera with compatible coding agents",

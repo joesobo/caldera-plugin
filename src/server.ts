@@ -17,7 +17,7 @@ import {
   textSchema,
   toolResult,
 } from "./toolProtocol.js";
-export const VERSION = "0.5.3";
+export const VERSION = "0.5.4";
 export const RESOURCE_URI = "ui://caldera/editor.html";
 export function createServer(documents: Documents) {
   const server = new McpServer(

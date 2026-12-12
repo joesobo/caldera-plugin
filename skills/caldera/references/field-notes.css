@@ -1,0 +1,68 @@
+/* Field Notes. Paste the whole sheet into Caldera's Custom theme editor. */
+.theme {
+  --font: hand;
+  --radius: 5;
+  --pattern: plain;
+  --line-width: 1.2;
+  --sketch: true;
+}
+
+.light {
+  --bg: #f6f5f0;
+  --fg: #28372f;
+  --muted: #5d695f;
+  --surface: #eeefe8;
+  --surface-alt: #e3e7dc;
+  --line: #4e715a;
+  --border: #8d9c8a;
+  --node-border: #6f846c;
+  --accent: #286446;
+  --grid: #cad2c4;
+  --critical: #a03e3c;
+  --series: #34734f, #376f8a, #99612f, #865c91, #947429, #9d4c62;
+}
+
+.dark {
+  --bg: #1b211e;
+  --fg: #e2e9df;
+  --muted: #a6b5a8;
+  --surface: #29332c;
+  --surface-alt: #333f36;
+  --line: #99b49c;
+  --border: #5c7260;
+  --node-border: #89a18a;
+  --accent: #9dcaa6;
+  --grid: #39483c;
+  --critical: #f2aaa5;
+  --series: #9dcaa6, #9bc2df, #e4b68a, #c7b1dc, #d8c687, #e0a6bd;
+}
+
+.ui {
+  --font: sans;
+  --radius: 8;
+}
+
+.light .ui {
+  --bg: #f6f5f0;
+  --fg: #28372f;
+  --surface: #fbfbf7;
+  --surface-alt: #e3e7dc;
+  --accent: #286446;
+  --border: #c3cbbf;
+  --muted: #5d695f;
+}
+
+.dark .ui {
+  --bg: #1b211e;
+  --fg: #e2e9df;
+  --surface: #29332c;
+  --surface-alt: #333f36;
+  --accent: #9dcaa6;
+  --border: #4c5e50;
+  --muted: #a6b5a8;
+}
+
+.arrow {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

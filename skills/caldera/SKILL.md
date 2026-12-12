@@ -1,8 +1,10 @@
 ---
 
 name: caldera
-description: Create or edit Mermaid diagram files and Markdown notes with Mermaid blocks, then give the user access to Caldera's visual editor through a snapshot link or file-open workflow. Use when the user asks for a Caldera diagram or visual editing of authored Mermaid.
+description: Create or edit Mermaid diagram files and Markdown notes with Mermaid blocks, then give the user access to Caldera's visual editor through a snapshot link or file-open workflow. Also create CSS themes for Caldera. Use when the user asks for a Caldera diagram, visual editing of authored Mermaid, or a custom Caldera theme.
 ---
+
+For theme requests, read [Create a Caldera theme](references/themes.md). Deliver one complete CSS sheet that the user can paste into **Custom theme**. Keep theme work separate from diagram source edits.
 
 Write ordinary Mermaid in `.mmd` files, or fenced Mermaid inside the user's Markdown note. Preserve existing prose and unrelated diagrams. Caldera uses Mermaid as the saved document; do not invent a Caldera JSON format.
 

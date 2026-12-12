@@ -9,5 +9,5 @@
       "source": "./"
     }
   ],
-  "description": "Caldera diagram authoring plugin for Claude Code."
+  "description": "Caldera diagrams and CSS themes for Claude Code."
 }

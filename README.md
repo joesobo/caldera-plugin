@@ -61,6 +61,14 @@ With local MCP connected, the agent saves the Mermaid file and returns a live ed
 
 [Try the example in Caldera](https://calderacanvas.com/#caldera=2.j.eyJ2ZXJzaW9uIjoyLCJzb3VyY2UiOiJmbG93Y2hhcnQgTFJcbiAgICBpZGVhW0Rlc2NyaWJlIHlvdXIgaWRlYV0gLS0-IGFnZW50W1lvdXIgY29kaW5nIGFnZW50XVxuICAgIGFnZW50IC0tPiBmaWxlW01lcm1haWQgZmlsZV1cbiAgICBmaWxlIC0tPiBlZGl0b3JbRWRpdCBpbiBDYWxkZXJhXVxuICAgIGVkaXRvciAtLT4gc2F2ZWRbU2F2ZSB5b3VyIGNoYW5nZXNdXG4ifQ) or view its [Mermaid source](examples/quickstart.mmd). You can also [generate the link yourself](docs/helper.md#try-the-example).
 
+## Create a custom theme
+
+Ask your agent to use Caldera and make a theme from a website, image or design direction. It can produce a complete CSS sheet for the drawing and interface, with light and dark modes. Open **Custom theme** in a compatible Caldera build, name it, paste the sheet and choose **Apply theme**. Share the CSS to reuse it on another device.
+
+> Use Caldera to make a theme inspired by this image. Give me one CSS sheet with light and dark modes. Keep my diagrams unchanged.
+
+The [theme authoring guide](skills/caldera/references/themes.md) and [Field Notes example](skills/caldera/references/field-notes.css) ship with the shared skill. The current Studio theme editor supports this workflow. An earlier bundled editor may need an update before it exposes **Custom theme**. The local MCP diagram tools cannot install themes.
+
 ## Keep your edits
 
 A live local editor saves to the same file. Ask the agent to inspect after your visual edits, and use **Refresh** in the editor after agent changes.

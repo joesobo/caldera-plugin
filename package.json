@@ -3,7 +3,7 @@
   "version": "0.5.3",
   "private": false,
   "type": "module",
-  "description": "Create Mermaid diagrams and open them in Caldera with compatible coding agents",
+  "description": "Create Mermaid diagrams and CSS themes for Caldera with compatible coding agents",
   "license": "MIT",
   "engines": {
     "node": ">=22"

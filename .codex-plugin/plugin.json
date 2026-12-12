@@ -1,13 +1,14 @@
 {
   "name": "caldera",
   "version": "0.5.3",
-  "description": "Create Mermaid diagrams with your agent and edit them visually in Caldera.",
+  "description": "Create diagrams and CSS themes with your agent, then edit visually in Caldera.",
   "skills": "./skills/",
   "interface": {
     "displayName": "Caldera",
-    "shortDescription": "Create and edit diagrams",
+    "shortDescription": "Create diagrams and themes",
     "defaultPrompt": [
-      "Use Caldera to diagram this project. Save the Mermaid file and give me an Open in Caldera link."
+      "Use Caldera to diagram this project. Save the Mermaid file and give me an Open in Caldera link.",
+      "Use Caldera to create a custom CSS theme with light and dark modes. Give me the stylesheet to paste into Custom theme."
     ],
     "composerIcon": "./assets/caldera-mark.svg",
     "logo": "./assets/caldera-icon.png",

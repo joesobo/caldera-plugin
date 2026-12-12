@@ -3,12 +3,13 @@
   "name": "caldera",
   "displayName": "Caldera",
   "version": "0.5.3",
-  "description": "Create Mermaid diagrams with your agent and edit them visually in Caldera.",
+  "description": "Create diagrams and CSS themes with your agent, then edit visually in Caldera.",
   "author": {
     "name": "Joe Soboleski"
   },
   "suggestedPrompts": [
-    "Diagram this repository's architecture in Caldera."
+    "Diagram this repository's architecture in Caldera.",
+    "Create a custom Caldera CSS theme with light and dark modes."
   ],
   "logo": "assets/caldera-icon.png"
 }
